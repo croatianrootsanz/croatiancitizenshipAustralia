@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://croatianrootsanz.github.io/croatiancitizenshipAustralia/sitemap.xml
