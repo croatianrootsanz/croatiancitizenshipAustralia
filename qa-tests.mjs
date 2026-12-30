@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {makeEvidenceChain,classifyDocument} from './intelligence.mjs';
+import {ageThreshold,policeCountries,layoutText,TEMPLATE_HASH} from './preparation-core.mjs';
+const require=createRequire(import.meta.url);
+const {assess,next,totals}=require('./screening.js');
+const example={country:'au',ancestor:'yes',parent:'no',relationship:'grandparent',when:'before',place:'croatia',permanent:'yes',destination:'no',exception:'no',alternative:'no',evidence:'yes',review:'no',married:'no'};
+test('standard emigrant descendant preliminary pathway',()=>assert.equal(assess(example).status,'go'));
+test('after cutoff standard route not supported',()=>assert.equal(assess({...example,when:'after'}).status,'stop'));
+test('unknown date requires review',()=>assert.equal(assess({...example,when:'unknown'}).status,'review'));
+test('criminal or security concern requires review, not a claim of rejection',()=>assert.notEqual(assess({...example,review:'yes'}).status,'go'));
+test('parent citizenship changes question branch',()=>assert.equal(next('parent',{...example,parent:'yes'}),'evidence'));
+test('multiple birth records assigned same generation require review',()=>assert.equal(makeEvidenceChain([{type:'birth',generation:1,label:'Copy 1'},{type:'birth',generation:1,label:'Copy 2'}])[0].state,'review'));
+test('six-month threshold clips month end',()=>assert.equal(ageThreshold('2026-08-31'),'2027-02-28'));
+test('invalid date rejected',()=>assert.equal(ageThreshold('2026-02-30'),null));
+test('police check countries include all citizenships and deduplicate',()=>{const list=policeCountries('Australia, UK','Australia','New Zealand');assert.equal(list.length,3);assert.deepEqual(list.find(x=>x.name==='Australia').reasons,['citizenship','country of birth']);});
+test('official form checksum pinned',()=>assert.equal(createHash('sha256').update(readFileSync(new URL('./official-adult-form.pdf',import.meta.url))).digest('hex'),TEMPLATE_HASH));
+test('long content cannot silently overflow official form cell',()=>assert.equal(layoutText('a'.repeat(500),240,24,(s,z)=>s.length*z/2),null));
+test('mixed currency budget remains separate',()=>{const result=totals([{issuer:'WA',qty:2,price:60,apostille:105,translate:0},{issuer:'NZ',qty:1,price:35,apostille:37,translate:0}]);assert.deepEqual(result.total,{AUD:330,NZD:72})});
+test('death certificate classification',()=>assert.equal(classifyDocument('Death certificate').type,'death'));
+test('citizenship document classification',()=>assert.equal(classifyDocument('Domovnica').type,'citizenship'));
+test('official blank PDF loads and a partial draft writes six pages',async()=>{
+  await import('./pdf-engine.js');const PDF=globalThis.CitizenPDF;
+  const {makeFilledPDF}=await import('./preparation-core.mjs');
+  // Mock the canvas rasterizer to test actual PDF embedding and serialization, not typography.
+  const pixel='data:image/png;base64,'+readFileSync(new URL('./assets/favicon.png',import.meta.url)).toString('base64');
+  const canvas=()=>({getContext:()=>({scale(){},measureText(t){return {width:t.length*5}},fillText(){}}),toDataURL:()=>pixel});
+  const result=await makeFilledPDF(readFileSync(new URL('./official-adult-form.pdf',import.meta.url)),{first:'Example',last:'Example'},PDF,canvas);
+  assert.deepEqual(result.filled,['first','last']);
+  assert.equal((await PDF.PDFDocument.load(result.bytes)).getPages().length,6);
+});

@@ -12,8 +12,6 @@ function el(tag,text,klass){const e=document.createElement(tag);if(text!==undefi
 function download(name,text,mime='text/plain'){let u=URL.createObjectURL(new Blob([text],{type:mime}));let a=el('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function link(label,url){let a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 const official={croatia:'https://www.gov.hr/en/croatian-citizenship/182',mup:'https://mup.gov.hr/drzavljanstvo-325/325',au:'https://mvep.gov.hr/applying-for-croatian-citizenship/180429',nz:'https://mvep.gov.hr/au',auArchive:'https://www.naa.gov.au/explore-collection/immigration-and-citizenship/passenger-arrival-records',nzArchive:'https://www.archives.govt.nz/find-a-record/immigration-records',auApostille:'https://www.dfat.gov.au/about-us/our-services/apostilles-authentications-certificates-of-no-impediment-to-marriage/Pages/apostilles-authentications-and-certificates-of-no-impediment-to-marriage',nzApostille:'https://www.govt.nz/browse/passports-citizenship-and-identity/proving-and-protecting-your-identity/use-your-nz-documents-overseas/'};
-if(storageGet('croatia-theme')==='dark')document.documentElement.classList.add('dark');
-$('theme')?.addEventListener('click',()=>{let dark=document.documentElement.classList.toggle('dark');storageSet('croatia-theme',dark?'dark':'light')});
 const questions=[
 {title:'Where do you currently live?',options:['Australia','New Zealand','Elsewhere']},
 {title:'What is your known connection to Croatia?',options:['I have a Croatian parent','A grandparent or earlier ancestor came from Croatia','My spouse has a Croatian connection','I already hold Croatian citizenship documents','I am not sure']},
