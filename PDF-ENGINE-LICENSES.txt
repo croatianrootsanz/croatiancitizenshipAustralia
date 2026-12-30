@@ -708,3 +708,5 @@ THE SOFTWARE.
 /** @license zlib.js 2012 - imaya [ https://github.com/imaya/zlib.js ] The MIT License */
 
 English traineddata: Tesseract OCR trained data distributed under Apache License 2.0 (https://github.com/tesseract-ocr/tessdata).
+
+Croatian traineddata: Tesseract tessdata_fast, Apache 2.0, https://github.com/tesseract-ocr/tessdata_fast/blob/main/hrv.traineddata
