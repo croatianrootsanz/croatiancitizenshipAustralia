@@ -1,10 +1,10 @@
-/* Adriatic Roots: shared navigation, theme and resource search. No analytics. */
+/* Croatian Citizenship ANZ: shared navigation, theme and resource search. No analytics. */
 (() => {
  'use strict';
  const root=document.documentElement,menu=document.querySelector('.nav-menu'),toggle=document.querySelector('.menu-toggle'),theme=document.getElementById('theme');
  root.classList.add('js-ready');
  function closeMenu(){if(!toggle||!menu)return;toggle.setAttribute('aria-expanded','false');menu.classList.remove('is-open')}
- if(menu&&toggle){toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';if(open)closeMenu();else{toggle.setAttribute('aria-expanded','true');menu.classList.add('is-open')}});menu.addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true'){closeMenu();toggle.focus()}});matchMedia('(min-width: 1001px)').addEventListener('change',closeMenu)}
+ if(menu&&toggle){toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';if(open)closeMenu();else{toggle.setAttribute('aria-expanded','true');menu.classList.add('is-open')}});menu.addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true'){closeMenu();toggle.focus()}});matchMedia('(min-width: 1181px)').addEventListener('change',closeMenu)}
  try{if(localStorage.getItem('croatia-theme')==='dark')root.classList.add('dark')}catch{}
  function themeLabel(){if(!theme)return;const dark=root.classList.contains('dark');theme.setAttribute('aria-pressed',String(dark));theme.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');theme.textContent=dark?'☀':'◐'}
  themeLabel();theme?.addEventListener('click',()=>{root.classList.toggle('dark');try{localStorage.setItem('croatia-theme',root.classList.contains('dark')?'dark':'light')}catch{}themeLabel()});

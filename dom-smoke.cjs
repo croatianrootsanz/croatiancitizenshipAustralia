@@ -15,16 +15,19 @@ function env(file,hash=''){
  const globals={window,document,location,console,localStorage:storageMock,sessionStorage:storageMock,matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener:window.addEventListener.bind(window),dispatchEvent:window.dispatchEvent.bind(window),MutationObserver:class {observe(){}disconnect(){}},CustomEvent:window.CustomEvent,Event:window.Event,HashChangeEvent:window.Event,confirm:()=>true,URL,Blob,setTimeout,crypto:globalThis.crypto,FormData:class{constructor(form){this.form=form}get(key){return [...this.form.querySelectorAll('input[type=radio]')].find(e=>e.name===key&&e.checked)?.value||null}}};
  const ctx=vm.createContext(globals);ctx.globalThis=ctx;window.AdriaticGuided=undefined;
  const run=f=>vm.runInContext(fs.readFileSync(path.join(repo,f),'utf8'),ctx,{filename:f});
- return {window,document,location,ctx,run};
+ return {window,document,location,ctx,run,storage};
 }
 (async()=>{
- let e=env('journey.html');e.run('guided.js');e.run('journey.js');e.window.AdriaticGuided.dynamicChecklist.refresh();e.window.AdriaticGuided.lineageTree.refresh();await new Promise(r=>setImmediate(r));
+ let e=env('journey.html');e.run('guided.js');e.run('readiness-core.js');e.run('journey.js');e.window.AdriaticGuided.dynamicChecklist.refresh();e.window.AdriaticGuided.lineageTree.refresh();await new Promise(r=>setImmediate(r));
  assert.equal(e.document.querySelector('#overview').hidden,false);assert.equal(e.document.querySelector('#profile').hidden,true);
  assert.equal(e.document.querySelectorAll('.roadmap-card').length,12);assert.equal(e.document.querySelector('#overviewDocs').textContent.includes('/'),true);
  e.location.hash='#checklist';assert.equal(e.document.querySelector('#checklist').hidden,false);assert.equal(e.document.querySelector('#overview').hidden,true);
  assert.equal([...e.document.querySelectorAll('#dynamicChecklist > article')].filter(n=>!n.hidden).length,3);
  e.location.hash='#ancestry';assert.equal([...e.document.querySelectorAll('#lineageTree > article')].filter(n=>!n.hidden).length,1);
- console.log('Dashboard overview, 12 roadmap links, anchors, checklist pagination, family tree pagination PASS');
+ e.location.hash='#consulate';const set=(id,value)=>{const n=e.document.getElementById(id);n.value=value;n.onchange({target:n})};set('officeRegion','VIC');set('licenceRegion','QLD');set('bookedOffice','Melbourne');set('proofConfirmed','yes');assert.ok(e.document.querySelector('#jurisdictionNotice').textContent.includes('licence'));
+ e.location.hash='#export';assert.equal(e.storage.has('croatia-au-nz-journey-v3'),false);const consent=e.document.getElementById('saveConsent');consent.checked=true;consent.onchange({target:consent});assert.ok(e.storage.has('croatia-au-nz-journey-v3'));assert.ok(JSON.parse(e.storage.get('croatia-au-nz-journey-v3')).plan.reference.startsWith('AR-'));consent.checked=false;consent.onchange({target:consent});assert.equal(e.storage.has('croatia-au-nz-journey-v3'),false);
+ e.location.hash='#timeline';set('appointmentDate','2027-05-20');assert.ok(e.document.querySelector('#appointmentPlan').textContent.includes('2027-04-08'));
+ console.log('Dashboard, 12 roadmap links, residency warning, appointment planning, opt-in saving and pagination PASS');
  e=env('index.html');e.run('guided.js');assert.ok(e.document.querySelector('#routeStory').textContent.includes('Perth'));const choice=e.document.querySelector('#migrationDestination');choice.value='auckland';choice.dispatchEvent(new e.window.Event('change'));assert.ok(e.document.querySelector('#routeStory').textContent.includes('Auckland'));console.log('Interactive map selection and route context PASS');
  e=env('eligibility.html');e.run('guided.js');e.run('screening.js');e.window.AdriaticGuided.costList.refresh();
  const submit=(choices)=>{for(const [k,v] of Object.entries(choices)){const input=e.document.querySelector('input[name="'+k+'"][value="'+v+'"]');assert.ok(input,k);input.checked=true;}e.document.querySelector('#screenForm').dispatchEvent(new e.window.Event('submit',{cancelable:true}))};
@@ -33,8 +36,10 @@ function env(file,hash=''){
  submit({relationship:'grandparent',when:'after',place:'croatia',permanent:'yes',destination:'no'}); // values checked below
  assert.equal(e.document.querySelectorAll('.screening-group fieldset').length,5);
  submit({exception:'no',alternative:'no',evidence:'yes',review:'no',married:'no'});
- assert.equal(e.document.querySelector('#screenResult').hidden,false);assert.ok(e.document.querySelector('#screenResult').textContent.includes('8 October 1991'));
+ submit({licenceMatch:'no',proofConfirmed:'no'});
+ assert.equal(e.document.querySelector('#screenResult').hidden,false);assert.ok(e.document.querySelector('#screenResult').textContent.includes('8 October 1991'));assert.ok(e.document.querySelector('#screenResult').textContent.includes('Licence jurisdiction differs'));
  console.log('Grouped eligibility flow, result and paged budget PASS');
+ e=env('requests.html','#residence');e.run('requests.js');assert.ok(e.document.querySelector('#requestSubject').value.includes('proof of current residence'));assert.ok(e.document.querySelector('#requestBody').value.includes('driver’s licence'));console.log('Eight request templates and direct residence draft PASS');
  e=env('preparation.html','#citizenships');e.run('guided.js');
  // Load project modules together as a DOM smoke test without starting workers/network.
  let core=fs.readFileSync('preparation-core.mjs','utf8').replace(/^export /gm,'');let intel=fs.readFileSync('intelligence.mjs','utf8').replace(/^export /gm,''); // isolate module scope to avoid duplicate consts

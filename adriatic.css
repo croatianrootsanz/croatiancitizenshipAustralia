@@ -1,4 +1,4 @@
-/* Adriatic Roots design system. Shared tokens and accessible responsive components. */
+/* Croatian Citizenship ANZ design system. Shared tokens and accessible responsive components. */
 :root {
  --ink:#102d3d;--muted:#485c64;--paper:#f8f6f1;--white:#fff;--line:#d4dcd9;--cream:#eee9df;
  --accent:#ad2939;--dark:#102d3d;--gold:#e8c597;--teal:#166875;--shadow:0 8px 28px #102d3d0b;
@@ -214,3 +214,22 @@ input[type=file]::file-selector-button{border:1px solid var(--line);background:v
 
 @media(max-width:1000px){.nav .menu-toggle{margin-left:auto}.nav .brand{max-width:calc(100% - 82px)}}
 @media(max-width:880px){.home-hero .hero-layout,.process-layout,.tool-layout,.home-guide,.guide-layout{grid-template-columns:minmax(0,1fr)}.home-hero .hero-copy{min-width:0}.home-hero .hero-image{height:clamp(240px,57vw,440px)}.home-hero h1{font-size:clamp(2.65rem,7vw,4.1rem)}.home-hero figcaption{flex-wrap:wrap}}
+
+/* Croatian Citizenship ANZ wordmark: preserve a Croatian checker motif, not a banking logo. */
+.brandname{font-size:clamp(1.18rem,1.65vw,1.52rem);letter-spacing:-.035em;line-height:1.06;white-space:normal}
+.brand small{font-size:.54rem;letter-spacing:.13em;margin-top:5px}
+.nav .brand{min-width:0;white-space:normal}
+.nav .brand .heritage-mark{flex-shrink:0}
+@media(max-width:1180px){
+ .nav{flex-wrap:wrap;flex-direction:row;gap:12px;align-items:center}
+ .js-ready .menu-toggle{display:block;margin-left:auto}
+ .nav .nav-menu{width:100%;flex-wrap:wrap;gap:10px 20px;padding:5px 0 10px}
+ .js-ready .nav .nav-menu:not(.is-open){display:none}
+ .nav .nav-menu a:not(.button){min-height:44px}
+ .nav .brand{max-width:calc(100% - 84px)}
+}
+@media(max-width:480px){
+ .brandname{font-size:clamp(1.06rem,4.3vw,1.28rem);line-height:1.12}
+ .brand small{font-size:.47rem;letter-spacing:.07em}
+ .nav .brand{gap:8px}
+}
