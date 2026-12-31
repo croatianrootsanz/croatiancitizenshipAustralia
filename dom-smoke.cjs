@@ -42,6 +42,7 @@ function env(file,hash=''){
  submit({exception:'no',alternative:'no',evidence:'yes',review:'no',married:'no'});
  submit({licenceMatch:'no',proofConfirmed:'no'});
  assert.equal(e.document.querySelector('#screenResult').hidden,false);assert.ok(e.document.querySelector('#screenResult').textContent.includes('8 October 1991'));assert.ok(e.document.querySelector('#screenResult').textContent.includes('Licence jurisdiction differs'));
+ assert.ok(e.document.querySelector('.assessment-grid').classList.contains('is-complete'));assert.ok(e.document.querySelector('.result-reason-block[data-state=barrier]'));assert.ok(!e.document.querySelector('.result-tier a[href="services.html#document-audit"]'));assert.ok(!e.document.querySelector('.result-tier a[href="services.html#complete-preparation"]'));
  console.log('Grouped eligibility flow, result and paged budget PASS');
  e=env('requests.html','#residence');e.run('requests.js');assert.ok(e.document.querySelector('#requestSubject').value.includes('proof of current residence'));assert.ok(e.document.querySelector('#requestBody').value.includes('driver’s licence'));console.log('Eight request templates and direct residence draft PASS');
  e=env('preparation.html','#citizenships');e.run('guided.js');

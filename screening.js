@@ -126,36 +126,81 @@ const SCREEN_GROUPS=[
 function screeningPath(a){const result=[];let k='country';while(k&&Q[k]&&!result.includes(k)){result.push(k);k=next(k,a)}return result}
 function screeningGroups(a){const path=screeningPath(a);return SCREEN_GROUPS.map((g,i)=>({index:i,title:g.title,keys:g.keys.filter(k=>path.includes(k))})).filter(g=>g.keys.length)}
 function pruneScreenAnswers(a){const keys=new Set(screeningPath(a));return Object.fromEntries(Object.entries(a).filter(([k])=>keys.has(k)))}
+// This is an educational, answer-based assessment, not a probability or a legal decision.
 function assess(a){
- let issues=[],unknown=[],other=[];
- if(a.parent==='yes')other.push('A parent was a Croatian citizen at your birth. Ask about acquisition by origin, registration deadlines, birthplace and the applicable historical rules.');
- else if(a.parent==='unknown')unknown.push('Confirm whether a parent held Croatian citizenship at your birth.');
- if(a.alternative==='spouse')other.push('A spouse of an emigrant or descendant may have a separate Article 11 basis; confirm the exact facts.');
- if(a.alternative==='ethnic')other.push('Article 16 may be relevant if you have documentary evidence of belonging to the Croatian people.');
- if(a.alternative==='citizen')other.push('If you already hold citizenship, ask about confirmation/registration and passport procedures, not naturalisation.');
- if(a.ancestor==='no')issues.push('No known Croatian ancestor for the standard emigrant-descendant route.');
- if(a.ancestor==='unknown')unknown.push('Establish the Croatian ancestor and their connection to you.');
- if(a.when==='after')issues.push('Departure on or after 8 October 1991 does not meet the standard Article 11 emigration date definition.');
- if(a.when==='unknown')unknown.push('Establish the exact emigration date.');
- if(a.place==='former')unknown.push('Former-state exception: eligibility may depend on Croatian ethnic affiliation, historical borders and circumstances; seek individual review.');
- if(a.place==='other')issues.push('Departure from a location outside present-day Croatia does not meet the standard definition; a different route may apply.');
- if(a.place==='unknown')unknown.push('Confirm place of emigration and the historical jurisdiction.');
- if(a.permanent==='no')issues.push('A temporary departure does not meet the standard permanent-emigration condition.');
- if(a.permanent==='unknown')unknown.push('Confirm whether emigration was intended to be permanent.');
- if(a.destination==='yes')issues.push('Moving within the same former state at that time is excluded from the Article 11 definition.');
- if(a.destination==='unknown')unknown.push('Confirm the destination and historical state boundaries.');
- if(a.exception==='yes')unknown.push('A possible Article 11 exclusion needs individual verification. Confirm the circumstances of any formal renunciation, treaty-based move, or historical citizenship/right-of-domicile issue before spending money.');
- if(a.exception==='unknown')unknown.push('Check whether a statutory exclusion applies.');
- if(a.relationship==='unknown')unknown.push('Confirm the direct line of descent.');
- if(a.evidence!=='yes')unknown.push('Locate records linking each relevant generation and proving emigration.');
- if(a.review!=='no')unknown.push('The Croatian authorities must assess the legal-order, public dues and security requirements individually; a criminal record is not automatically a universal bar. No details are needed here.');
- if(a.alternative==='unknown')unknown.push('Consider other statutory routes with a qualified professional.');
- let status, title, explanation;
- if(other.length){status='review';title='Another pathway worth checking';explanation='Your answers suggest a different basis may apply. Do not use the emigrant-route result as a decision on citizenship.'}
- else if(issues.length){status='stop';title='Standard Article 11 route not supported';explanation='Based on your answers, a standard emigrant-descendant condition appears unmet. Pause spending on that route and ask about exceptions or alternative grounds. This is not a refusal of citizenship.'}
- else if(unknown.length){status='review';title='More information or individual review needed';explanation='Do not order costly documents until the outstanding questions are resolved.'}
- else{status='go';title='Potential Article 11 pathway';explanation='Your answers are consistent with the basic standard emigrant-route screening conditions. This is not approval or verification of eligibility.'}
- return {status,title,explanation,issues,unknown,other};
+ const reasons=[];
+ const add=(state,label,text,action,href)=>reasons.push({state,label,text,action,href});
+ const good=(label,text)=>add('support',label,text);
+ const check=(label,text,action,href)=>add('check',label,text,action,href);
+ const barrier=(label,text,action,href)=>add('barrier',label,text,action,href);
+ const alternate=(label,text,action,href)=>add('alternative',label,text,action,href);
+ const rel={self:'your own emigration',parent:'your parent',grandparent:'your grandparent',great:'your great-grandparent',earlier:'an earlier direct ancestor'}[a.relationship];
+ let route='descent';
+ if(a.alternative==='citizen')route='citizen';
+ else if(a.parent==='yes')route='origin';
+ else if(a.alternative==='spouse')route='spouse';
+ else if(a.alternative==='ethnic')route='ethnic';
+ if(a.parent==='yes')alternate('Citizenship through a parent','You said a parent was a Croatian citizen when you were born. Acquisition by origin, registration or confirmation may apply, depending on the law at your birth, birthplace and deadlines.','Read the parent-based citizenship guide','citizenship-through-parent.html');
+ if(a.parent==='unknown')check('Parent’s citizenship at your birth','You are unsure whether a parent already held Croatian citizenship. That could affect which pathway is most appropriate.','Check citizenship records','citizenship-through-parent.html');
+ if(a.alternative==='spouse')alternate('Spouse-based pathway','You indicated a spouse may qualify through a Croatian emigrant or descendant. Article 11 has a separate provision for eligible spouses. The relevant relationship and underlying eligibility must be confirmed.','Explore the other pathways','pathways.html');
+ if(a.alternative==='ethnic')alternate('Croatian national affiliation','You indicated you may have evidence of belonging to the Croatian people. Article 16 may be relevant; this requires its own documentary evidence and assessment.','Explore Article 16 and other routes','pathways.html');
+ if(a.alternative==='citizen')alternate('Existing citizenship','You indicated you are already registered as a Croatian citizen. Confirmation, civil registration or passport procedures may be more appropriate than applying for naturalisation again.','Read the citizenship-to-passport guide','croatian-passport.html');
+ // Emigration rules are only relevant when that route was actually explored.
+ if(a.parent!=='yes'&&a.alternative!=='citizen'){
+  if(a.ancestor==='no')barrier('No known Croatian emigrant connection','You answered that you do not have a known Croatian ancestor or your own emigration history. The standard descendant route requires a qualifying family connection or your own qualifying emigration.','Read about alternative citizenship pathways','pathways.html');
+  if(a.ancestor==='unknown'||!a.ancestor)check('Croatian family connection not established','You have not yet confirmed a qualifying Croatian ancestor. This is missing information, not proof that you are ineligible.','Start with ancestral record research','records.html');
+  if(a.ancestor==='yes'){
+   if(rel)good('Direct family connection',a.relationship==='self'?'You reported emigrating yourself. A qualifying emigrant can apply under Article 11.':'You identified '+rel+' as the emigrant. The descendant route has no fixed generation limit, but you must establish every family link.');
+   else check('Which ancestor emigrated?','The emigrating family member is not yet established.','Trace your family line','records.html');
+   if(a.when==='before')good('Emigration date fits','You reported a move before 8 October 1991, which fits the standard Article 11 date requirement.');
+   else if(a.when==='after')barrier('Emigration date does not fit','You reported a departure on or after 8 October 1991. The standard Article 11 definition requires an earlier qualifying departure, even if the person left during the war.','Check earlier ancestors or alternative routes','pathways.html');
+   else check('Emigration date unknown','You have not confirmed whether the move occurred before 8 October 1991.','Look for passenger, immigration or naturalisation records','emigration-evidence.html');
+   if(a.place==='croatia')good('Place of departure fits','You reported that the person left from within the borders of present-day Croatia, which fits the standard geographic condition.');
+   else if(a.place==='former')check('Historical-border exception','You reported departure from another area of a former country that included Croatia. The exception may depend on Croatian national affiliation and the circumstances at the time.','Research historical geography and proof','emigration-evidence.html');
+   else if(a.place==='other')barrier('Place of departure does not fit the standard rule','You reported departure from somewhere else. The usual rule concerns present-day Croatia, with an exception for qualifying members of the Croatian people emigrating from certain former states.','Check other pathways or historical evidence','pathways.html');
+   else check('Place of departure unknown','The location and historical jurisdiction must be established.','Find the ancestor’s records','records.html');
+   if(a.permanent==='yes')good('Permanent settlement','You reported that the move was intended to establish a permanent home abroad.');
+   else if(a.permanent==='no')barrier('Temporary move','You reported a temporary departure rather than permanent emigration. That move does not meet the standard permanent-settlement condition.','Check whether a later qualifying move occurred','emigration-evidence.html');
+   else check('Intent to settle abroad unknown','It is not yet clear that the person left to live overseas permanently.','Look for evidence of long-term settlement','emigration-evidence.html');
+   if(a.destination==='no')good('Move abroad','You reported an international move outside the former state. Moving only within that state is excluded by Article 11.');
+   else if(a.destination==='yes')barrier('Move was within the same former state','You reported only moving within the country or state union then including Croatia. Such a move is excluded under Article 11. A subsequent international move may warrant review.','Investigate the later migration history','emigration-evidence.html');
+   else check('Destination unknown','Confirm the destination and historical state boundaries when the move occurred.','Check the migration evidence','emigration-evidence.html');
+   if(a.exception==='no')good('No known special exclusion','You reported no known treaty-based emigration, formal renunciation or historical citizenship/domicile issue. These facts still need verification where relevant.');
+   else check('Possible statutory exclusion',a.exception==='yes'?'You indicated a possible Article 11 exclusion. Confirm the circumstances of any formal renunciation, treaty-based move, or historical citizenship/right-of-domicile issue before spending money.':'You are unsure whether a special Article 11 exclusion applies. This needs clarification rather than a refusal.','Read the official law and seek individual review',SOURCE.law);
+  }
+ }
+ if(a.evidence==='yes')good('Records reported available','You said relevant records are available. They have not been inspected and must still establish the family connection and applicable pathway.');
+ else check('Evidence still needed',a.evidence==='some'?'You reported gaps in the records. A missing certificate is not itself a legal disqualification. You need records proving the family line and applicable citizenship or emigration facts.':'You have not confirmed the necessary records. Establish the family connection and applicable citizenship or emigration facts first.','Build a document checklist','document-checklist.html');
+ if(a.review!=='no')check('Individual legal requirements','The authorities must assess the legal-order, public dues and security requirements individually. A criminal record is not automatically a universal bar. No details are needed here.','Read the official citizenship information',SOURCE.mup);
+ if(a.alternative==='unknown')check('Other possible routes','You were unsure whether another basis may apply. Check the available pathways before committing to a route.','Compare the citizenship pathways','pathways.html');
+ const issues=reasons.filter(r=>r.state==='barrier').map(r=>r.text),unknown=reasons.filter(r=>r.state==='check').map(r=>r.text),other=reasons.filter(r=>r.state==='alternative').map(r=>r.text),strengths=reasons.filter(r=>r.state==='support');
+ const evidenceOnly=issues.length===0&&unknown.length===1&&reasons.some(r=>r.state==='check'&&r.label==='Evidence still needed')&&a.ancestor==='yes'&&a.parent==='no'&&a.alternative==='no';
+ let status,title,explanation,verdict;
+ if(other.length){status='review';verdict='alternative';title=route==='citizen'?'You may already be a Croatian citizen':'Another citizenship pathway looks worth checking';explanation='Your answers point to a different basis that deserves attention. Confirm that route before preparing an emigrant-descendant application.'}
+ else if(issues.length){status='stop';verdict='barrier';title='The standard descendant route looks unlikely';explanation='At least one of your answers does not fit the standard Article 11 rules. Here is exactly why, and what you could investigate instead.'}
+ else if(evidenceOnly){status='review';verdict='evidence';title='Your ancestry looks promising';explanation='Your reported family and emigration history fits the basic standard conditions, but documents are still missing. Gather the evidence before paying for application preparation.'}
+ else if(unknown.length){status='review';verdict='check';title='Your case needs a few more checks';explanation='We cannot yet say whether your answers fit the standard requirements. Resolve the specific questions below before spending money on an application.'}
+ else{status='go';verdict='promising';title='Your answers suggest a promising case';explanation='Based on your answers, your family and emigration history appears consistent with the standard Article 11 descendant pathway. Start preparing your evidence, and confirm the requirements with the appropriate Croatian authority.'}
+ const readiness=[];
+ if(a.country==='au'){
+  if(a.licenceMatch==='no')readiness.push('Licence jurisdiction differs from your current residence. Confirm accepted proof or update documentation before booking.');
+  if(a.proofConfirmed!=='yes')readiness.push('Ask your consulate to confirm your current-residence evidence before ordering time-sensitive certificates.');
+ }
+ const nextSteps=[];
+ const addStep=(title,text,href,label)=>nextSteps.push({title,text,href,label});
+ if(verdict==='promising'||verdict==='evidence'){
+  addStep('Prove your family line','Collect the relevant birth, marriage and name-change certificates plus records proving the qualifying emigration.','document-checklist.html','View the document checklist');
+  addStep('Make a document plan','Check names and dates, issuing countries, apostilles, translations and the cost of obtaining records.','citizenship-costs.html','Plan your costs');
+  addStep('Confirm the appointment requirements','Check the appropriate consular office and what evidence it accepts before ordering time-sensitive police checks.','appointments.html','Find your consulate');
+ }else if(verdict==='alternative'){
+  const target=route==='origin'?'citizenship-through-parent.html':route==='citizen'?'croatian-passport.html':'pathways.html';
+  addStep('Check the suggested pathway','Find out which eligibility rules and records apply to the alternative basis identified above.',target,'Read the relevant guide');
+  addStep('Confirm your individual circumstances','Speak with the responsible Croatian authority or a qualified independent legal professional before spending money on preparation.','appointments.html','Find your consulate');
+ }else{
+  addStep('Resolve the reasons above','Use the linked resources for each outstanding fact or barrier. Check possible exceptions or a different family connection before ordering certificates.','pathways.html','Explore other pathways');
+  addStep('Confirm before spending','Ask the competent Croatian authority or an independent qualified legal professional about your specific circumstances.','appointments.html','Find your consulate');
+ }
+ return {status,verdict,route,title,explanation,issues,unknown,other,strengths,reasons,readiness,nextSteps,canPrepare:verdict==='promising'||verdict==='evidence'};
 }
 const registry={
  WA:{name:'Western Australia',price:60,url:'https://www.wa.gov.au/service/justice/civil-law/birth-registration-and-certificates'},
@@ -183,7 +228,7 @@ let answers={},history=['country'],pos=0,rows=[];
 const form=by('screenForm'), result=by('screenResult');
 function show(){
  const groups=screeningGroups(answers),g=groups[Math.min(pos,groups.length-1)],box=by('screenQuestion');
- pos=Math.min(pos,groups.length-1);by('screenStep').textContent='Step '+(pos+1)+' of '+groups.length+' · '+g.title;by('screenProgress').style.width=Math.round((pos+1)/groups.length*100)+'%';by('screenProgress').parentElement.setAttribute('aria-label','Screening step '+(pos+1)+' of '+groups.length);
+ pos=Math.min(pos,groups.length-1);const count=pos===0&&!answers.parent?'':' of '+groups.length;by('screenStep').textContent='Step '+(pos+1)+count+' · '+g.title;by('screenProgress').style.width=Math.round(pos/groups.length*100)+'%';by('screenProgress').parentElement.setAttribute('aria-label','Screening step '+(pos+1)+count);
  let title=make('h2',g.title,'question-title');title.tabIndex=-1;box.replaceChildren(title);
  const grid=make('div',undefined,'screening-group');
  for(const k of g.keys){let q=Q[k],fieldset=make('fieldset'),legend=make('legend',q[0]);fieldset.append(legend);
@@ -196,8 +241,51 @@ function show(){
  let opts=make('div',undefined,'options');q[1].forEach(([v,label])=>{let l=make('label',undefined,'option'),i=make('input');i.type='radio';i.name=k;i.value=v;i.required=true;i.checked=answers[k]===v;l.append(i,make('span',label));opts.append(l)});fieldset.append(opts);grid.append(fieldset)}
  box.append(grid);by('screenBack').disabled=pos===0;by('screenNext').textContent=pos===groups.length-1?'View screening result':'Next step →';
 }
-function list(title,items){if(!items.length)return;result.append(make('h3',title));let ul=make('ul');items.forEach(x=>ul.append(make('li',x)));result.append(ul)}
-function complete(){let a=assess(answers);form.hidden=true;result.hidden=false;by('screenProgress').style.width='100%';result.replaceChildren(make('span',a.status==='go'?'POTENTIAL PATHWAY':a.status==='stop'?'PAUSE AND VERIFY':'REVIEW REQUIRED','result-badge '+a.status),make('h2',a.title,'question-title'),make('p',a.explanation));list('Possible barriers',a.issues);list('Questions to verify',a.unknown);list('Other possible routes',a.other);if(answers.country==='au'){let notices=[];if(answers.licenceMatch==='no')notices.push('Licence jurisdiction differs from your current residence. Confirm accepted proof or update documentation before booking.');if(answers.proofConfirmed!=='yes')notices.push('Ask the consulate to confirm your current-residence evidence before ordering time-sensitive certificates.');list('Appointment readiness warnings (separate from legal eligibility)',notices);}let review=make('details',undefined,'answer-review');review.append(make('summary','Review the answers used for this screening'));for(const k of history){if(k==='review')continue;let q=Q[k];if(answers[k]){let row=make('div',undefined,'answer-review-row');row.append(make('strong',q[0]),make('span',q[1].find(x=>x[0]===answers[k])?.[1]||'Not answered'));review.append(row)}}result.append(review);result.append(make('p','Only Croatia’s competent authorities decide citizenship. No screening answer is stored or transmitted. You can still use every resource.'),anchor('Read the official Article 11 amendment',SOURCE.law),make('p'),anchor('Croatian Ministry of the Interior citizenship information',SOURCE.mup));let controls=make('div',undefined,'actions'),restart=make('button','Start again','button ghost'),plan=make('button','Build my document budget','button');restart.onclick=()=>{answers={};history=['country'];pos=0;form.hidden=false;result.hidden=true;show()};plan.onclick=()=>{if(answers.country==='nz')by('defaultIssuer').value='NZ';else if(answers.country==='au'&&by('defaultIssuer').value==='NZ')by('defaultIssuer').value='WA';populate();location.hash='cost-planner';by('cost-planner').scrollIntoView({behavior:'instant'})};let checklist=make("button","Build my personalised checklist","button ghost");checklist.onclick=()=>{let route=answers.parent==="yes"?"origin":answers.alternative==="spouse"?"spouse":answers.alternative==="ethnic"?"ethnic":a.status==="go"?"descent":"uncertain",depth={self:0,parent:1,grandparent:2,great:3,earlier:4,unknown:2}[answers.relationship]??2;try{sessionStorage.setItem("croatia-au-nz-prep-handoff",JSON.stringify({country:answers.country,route,depth,marriage:answers.married||"unknown",licenceMatch:answers.licenceMatch,proofConfirmed:answers.proofConfirmed}))}catch{}location.href="journey.html#profile"};let edit=make('button','Edit answers','button ghost');edit.onclick=()=>{form.hidden=false;result.hidden=true;pos=0;show();by('screenQuestion').querySelector('h2').focus()};controls.append(checklist,plan,edit,restart);result.append(controls);result.focus()}
+function internalLink(label,href,cls){let link=make('a',label,cls);link.href=href;return link}
+const screenLayout=form.closest('.assessment-grid');
+function setComplete(on){screenLayout?.classList.toggle('is-complete',on);form.hidden=on;result.hidden=!on}
+function complete(){
+ const a=assess(answers);setComplete(true);by('screenStep').textContent='Assessment complete';by('screenProgress').style.width='100%';by('screenProgress').parentElement.setAttribute('aria-label','Screening complete');
+ const badge=a.verdict==='promising'?'PROMISING PATHWAY':a.verdict==='evidence'?'PROMISING · EVIDENCE NEEDED':a.verdict==='barrier'?'STANDARD ROUTE UNLIKELY':a.verdict==='alternative'?'ALTERNATIVE PATHWAY':'FURTHER CHECKS NEEDED';
+ const summary=make('header',undefined,'result-summary');summary.dataset.status=a.status;
+ const info=make('div',undefined,'result-summary-copy');info.append(make('span',badge,'result-badge '+a.status),make('h2',a.title,'result-title'),make('p',a.explanation));summary.append(info);
+ const outlook=make('div',undefined,'result-outlook');const jump=make('button',a.canPrepare?'Choose preparation option':'See recommended next steps','button');jump.type='button';jump.onclick=()=>{const target=result.querySelector(a.canPrepare?'.result-options':'.result-next');target?.scrollIntoView({block:'start',behavior:'instant'});};outlook.append(make('span','Your next step','result-outlook-label'),jump,make('small','Not a government decision or approval prediction.'));summary.append(outlook);result.replaceChildren(summary);
+ const reasonSection=make('section',undefined,'result-section');reasonSection.append(make('h3','Why you received this result','result-section-title'));
+ const groups=[['barrier','Potential barriers','!'],['alternative','Other relevant routes','↗'],['check','What still needs checking','?'],['support','What supports your case','✓']];
+ const grid=make('div',undefined,'result-reasons');
+ for(const [state,label,mark] of groups){
+  const items=a.reasons.filter(r=>r.state===state);if(!items.length)continue;
+  const block=make('section',undefined,'result-reason-block');block.dataset.state=state;const head=make('div',undefined,'result-reason-heading');const icon=make('span',mark,'result-symbol');icon.setAttribute('aria-hidden','true');head.append(icon,make('h4',label));block.append(head);
+  for(const item of items){const row=make('div',undefined,'result-reason');row.append(make('strong',item.label),make('p',item.text));if(item.href){row.append(item.href.startsWith('https:')?anchor(item.action,item.href):internalLink(item.action+' →',item.href))}block.append(row)}
+  grid.append(block);
+ }
+ reasonSection.append(grid);result.append(reasonSection);
+ if(a.readiness.length){const warning=make('aside',undefined,'result-readiness');warning.append(make('h3','Appointment readiness (separate from eligibility)'));a.readiness.forEach(x=>warning.append(make('p',x)));warning.append(internalLink('Check consular rules →','avoid-citizenship-mistakes.html'));result.append(warning)}
+ const nextSection=make('section',undefined,'result-section');nextSection.append(make('h3','What to do next','result-section-title'));const next=make('ol',undefined,'result-next');
+ a.nextSteps.forEach((item,index)=>{const row=make('li');row.append(make('span',String(index+1),'result-step-number'));const copy=make('div');copy.append(make('strong',item.title),make('p',item.text),internalLink(item.label+' →',item.href));row.append(copy);next.append(row)});nextSection.append(next);result.append(nextSection);
+ const goChecklist=()=>{let route=a.route==='citizen'?'uncertain':a.route==='descent'?(a.canPrepare?'descent':'uncertain'):a.route,depth={self:0,parent:1,grandparent:2,great:3,earlier:4,unknown:2}[answers.relationship]??2;try{sessionStorage.setItem('croatia-au-nz-prep-handoff',JSON.stringify({country:answers.country,route,depth,marriage:answers.married||'unknown',licenceMatch:answers.licenceMatch,proofConfirmed:answers.proofConfirmed}))}catch{}location.href='journey.html#profile'};
+ const options=make('section',undefined,'result-section result-options');options.append(make('h3',a.canPrepare?'Choose how you want to prepare':'Explore free preparation resources','result-section-title'));
+ const tiers=make('div',undefined,'result-tier-grid');
+ const card=(name,price,body,cta,href,featured=false)=>{const node=make('article',undefined,'result-tier'+(featured?' featured':''));node.append(make('h4',name),make('div',price,'result-price'),make('p',body));let action;if(href)action=internalLink(cta,href,'button '+(featured?'':'ghost'));else{action=make('button',cta,'button');action.type='button';action.onclick=goChecklist}node.append(action);tiers.append(node)};
+ card('Do it yourself','Free',a.canPrepare?'Use your personalised checklist, document budget and private preparation tools at your pace.':'Research your family and verify the outstanding questions before paying for preparation.','Build my checklist',null);
+ if(a.canPrepare){
+  card('Document audit','A$150','For assembled records: an administrative review of consistency, missing items and document readiness.','View audit preview','services.html#document-audit');
+  card('Complete preparation','A$500','Help organise the file, draft the application from your facts and prepare for a final document review.','View preparation preview','services.html#complete-preparation',true);
+ }else{
+  card('Confirm my pathway','Official sources','Resolve the legal questions first. You can revisit preparation options after the pathway has been clarified.','Explore pathways','pathways.html');
+ }
+ options.append(tiers);
+ if(a.canPrepare)options.append(make('p','The paid options are proposed services and are not yet accepting customers or payments. Government charges and third-party documents are separate.','result-fine'));
+ else options.append(make('p','We recommend resolving your eligibility questions before paying for administrative preparation.','result-fine'));
+ result.append(options);
+ const controls=make('div',undefined,'result-controls');const plan=make('button','Open document budget','button ghost');plan.type='button';plan.onclick=()=>{if(answers.country==='nz')by('defaultIssuer').value='NZ';else if(answers.country==='au'&&by('defaultIssuer').value==='NZ')by('defaultIssuer').value='WA';populate();location.hash='cost-planner';by('cost-planner').scrollIntoView({behavior:'instant'})};
+ const edit=make('button','Edit answers','button ghost');edit.type='button';edit.onclick=()=>{setComplete(false);pos=0;show();by('screenQuestion').querySelector('h2').focus()};
+ const restart=make('button','Start again','button ghost');restart.type='button';restart.onclick=()=>{answers={};history=['country'];pos=0;setComplete(false);show();by('screenQuestion').querySelector('h2').focus()};
+ if(a.canPrepare)controls.append(plan);controls.append(edit,restart);result.append(controls);
+ let review=make('details',undefined,'answer-review');review.append(make('summary','Review the answers used for this assessment'));for(const k of history){if(k==='review')continue;let q=Q[k];if(answers[k]){let row=make('div',undefined,'answer-review-row');row.append(make('strong',q[0]),make('span',q[1].find(x=>x[0]===answers[k])?.[1]||'Not answered'));review.append(row)}}result.append(review);
+ const legal=make('p','This assessment is based on unverified answers. Only Croatia’s competent authorities decide citizenship. No screening answer is sent to us. Clicking the checklist transfers limited preparation categories, not your legal-review answer, to the browser session.','result-fine');result.append(legal,anchor('Read the official Article 11 amendment',SOURCE.law),make('span',' · '),anchor('Croatian Ministry of the Interior citizenship information',SOURCE.mup));
+ result.focus();result.scrollIntoView({block:'start',behavior:'instant'});
+}
 form.addEventListener('submit',e=>{e.preventDefault();const g=screeningGroups(answers)[pos];if(!g)return;const data=new FormData(form);for(const k of g.keys){const v=data.get(k);if(!v)return;answers[k]=v}answers=pruneScreenAnswers(answers);history=screeningPath(answers);const groups=screeningGroups(answers);if(pos===groups.length-1){complete();return}pos++;show();by('screenQuestion').querySelector('h2').focus()});by('screenBack').onclick=()=>{if(pos>0){pos--;show();by('screenQuestion').querySelector('h2').focus()}};
 function rowData(name,issuer,price=null,apostille=null,qty=1){const nz=currencyOf(issuer)==='NZD';return {name,issuer,price:price??registry[issuer].price,apostille:apostille??(issuer.startsWith('CUSTOM')?0:nz?37:105),translate:0,qty}}
 function populate(){let issuer=by('defaultIssuer').value;let count={self:1,parent:2,grandparent:3,great:4,earlier:5,unknown:2}[answers.relationship]||2;rows=[rowData('Applicant birth certificate',issuer)];for(let i=1;i<count;i++){let label=['','Parent birth certificate','Grandparent birth certificate','Great-grandparent birth certificate','Earlier ancestor birth certificate'][i];let knownEmigrant=i===count-1&&['parent','grandparent','great'].includes(answers.relationship);rows.push(knownEmigrant?rowData(label+' (emigrant; confirm issuing country)',issuer==='NZ'?'CUSTOM_NZ':'CUSTOM_AU',0,0):rowData(label,issuer));if(i<count-1||!knownEmigrant)rows.push(rowData(label.replace('birth certificate','marriage / name-change record (if needed; enter actual fee)'),issuer,issuer==='NZ'?35:0,0,0))};if(answers.married==='yes')rows.push(rowData('Marriage / name-change certificate (enter actual fee)',issuer,issuer==='NZ'?35:0));rows.push(rowData('Applicant criminal record / police certificate',issuer,issuer==='NZ'?0:56));rows.push(rowData('Croatian consular fee (confirm amount)',issuer==='NZ'?'CUSTOM_NZ':'CUSTOM_AU',0,0));for(const name of ['Additional-country police check (confirm fee)', 'Croatian record retrieval / courier', 'Certified translation quote (if separate)', 'Postage / travel to appointment', 'Citizenship certificate / passport fee (confirm amount)'])rows.push(rowData(name,issuer==='NZ'?'CUSTOM_NZ':'CUSTOM_AU',0,0,0));rows.push(rowData('NZ courier (within NZ, if needed; NZ$7)','CUSTOM_NZ',7,0,0));rows.push(rowData('NZ courier (to Australia, if needed; NZ$26)','CUSTOM_NZ',26,0,0));rows.push(rowData('Optional document review (proposed service)','CUSTOM_AU',150,0,0));rows.push(rowData('Optional complete application preparation (proposed service)','CUSTOM_AU',500,0,0));renderCosts()}

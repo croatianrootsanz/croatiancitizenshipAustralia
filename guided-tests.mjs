@@ -63,3 +63,26 @@ test('positive or uncertain exception answer requires individual review, not ref
   assert.equal(assess({...a,exception:'unknown'}).status,'review');
   assert.equal(assess({...a,exception:'yes',when:'after'}).status,'stop');
 });
+
+test('promising assessment explains supporting facts and offers three preparation routes',()=>{
+ const a={country:'au',ancestor:'yes',parent:'no',relationship:'grandparent',when:'before',place:'croatia',permanent:'yes',destination:'no',exception:'no',alternative:'no',evidence:'yes',review:'no',married:'no',licenceMatch:'yes',proofConfirmed:'yes'};
+ const r=assess(a);assert.equal(r.verdict,'promising');assert.equal(r.canPrepare,true);
+ assert.match(r.title,/promising/);assert.ok(r.strengths.some(x=>x.text.includes('grandparent')));assert.ok(r.strengths.some(x=>x.text.includes('8 October 1991')));assert.equal(r.nextSteps.length,3);
+});
+test('missing records do not become a legal barrier',()=>{
+ const a={country:'nz',ancestor:'yes',parent:'no',relationship:'grandparent',when:'before',place:'croatia',permanent:'yes',destination:'no',exception:'no',alternative:'no',evidence:'some',review:'no',married:'no'};
+ const r=assess(a);assert.equal(r.verdict,'evidence');assert.equal(r.status,'review');assert.equal(r.issues.length,0);assert.equal(r.canPrepare,true);assert.match(r.title,/promising/);
+});
+test('reported post-cutoff departure explains the barrier and never recommends paid prep',()=>{
+ const a={country:'nz',ancestor:'yes',parent:'no',relationship:'grandparent',when:'after',place:'croatia',permanent:'yes',destination:'no',exception:'no',alternative:'no',evidence:'yes',review:'no',married:'no'};
+ const r=assess(a);assert.equal(r.verdict,'barrier');assert.equal(r.canPrepare,false);assert.ok(r.issues.some(x=>x.includes('8 October 1991')));assert.equal(r.nextSteps[0].href,'pathways.html');
+});
+test('citizen parent gets a parent-specific explanation and guidance without irrelevant emigrant barriers',()=>{
+ const r=assess({country:'au',ancestor:'no',parent:'yes',evidence:'yes',review:'no',married:'no'});
+ assert.equal(r.verdict,'alternative');assert.equal(r.route,'origin');assert.equal(r.issues.length,0);assert.equal(r.nextSteps[0].href,'citizenship-through-parent.html');assert.equal(r.canPrepare,false);
+});
+test('unanswered or unclear cases never receive a promising result',()=>{
+ assert.notEqual(assess({}).verdict,'promising');
+ const r=assess({country:'nz',ancestor:'yes',parent:'no',relationship:'grandparent',when:'unknown',place:'croatia',permanent:'yes',destination:'no',exception:'no',alternative:'no',evidence:'yes',review:'no'});
+ assert.equal(r.verdict,'check');assert.equal(r.canPrepare,false);
+});
