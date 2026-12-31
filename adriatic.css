@@ -233,3 +233,6 @@ input[type=file]::file-selector-button{border:1px solid var(--line);background:v
  .brand small{font-size:.47rem;letter-spacing:.07em}
  .nav .brand{gap:8px}
 }
+
+/* Keep the expanded FAQ navigation on one line on wide displays. */
+@media(min-width:1181px){.nav nav{gap:clamp(10px,1.2vw,18px)}.nav{gap:18px}.nav .nav-cta{padding-inline:15px}}
