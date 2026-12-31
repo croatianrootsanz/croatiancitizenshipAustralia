@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 const require=createRequire(import.meta.url);
-const {screeningGroups,screeningPath,pruneScreenAnswers,assess}=require('./screening.js');
+const {Q,HELP,screeningGroups,screeningPath,pruneScreenAnswers,assess}=require('./screening.js');
 const {clampPage,worldPoint}=require('./guided.js');
 test('standard descendant screening fits into three question groups',()=>{
  const groups=screeningGroups({ancestor:'yes',parent:'no'});
@@ -39,4 +39,27 @@ test('all factual application fields appear in exactly one questionnaire group',
  const formKeys=[...list[1].matchAll(/\['([^']+)'\s*,/g),...list[2].matchAll(/\['([^']+)'\s*,/g)].map(m=>m[1]);
  const groupKeys=[...groups[1].matchAll(/\['[^']+'\s*,\s*'[^']+'\s*,\s*\[([^\]]+)\]\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(n=>n[1]));
  assert.equal(new Set(groupKeys).size,groupKeys.length);assert.deepEqual([...groupKeys].sort(),[...formKeys].sort());
+});
+
+test('every potentially confusing question has plain guidance and expandable examples',()=>{
+  assert.deepEqual(Object.keys(HELP).sort(),Object.keys(Q).filter(k=>k!=='country').sort());
+  for(const item of Object.values(HELP)){assert.ok(item.hint.length>20);assert.ok(item.examples.length>0)}
+});
+test('parent citizenship help makes the grandparent route clear',()=>{
+  assert.match(HELP.parent.hint,/grandparent/);
+  assert.ok(screeningPath({country:'au',ancestor:'yes',parent:'no'}).includes('relationship'));
+  assert.ok(!screeningPath({country:'au',ancestor:'yes',parent:'yes'}).includes('relationship'));
+});
+test('complex exclusions list all three issues in everyday language',()=>{
+  assert.equal(HELP.exception.conditions.length,3);
+  assert.match(HELP.exception.conditions[0],/gave up/);
+  assert.match(HELP.exception.conditions[1],/international agreement/);
+  assert.match(HELP.exception.conditions[2],/domicile/);
+});
+test('positive or uncertain exception answer requires individual review, not refusal',()=>{
+  const a={country:'au',ancestor:'yes',parent:'no',relationship:'grandparent',when:'before',place:'croatia',permanent:'yes',destination:'no',alternative:'no',evidence:'yes',review:'no',married:'no'};
+  assert.equal(assess({...a,exception:'no'}).status,'go');
+  assert.equal(assess({...a,exception:'yes'}).status,'review');
+  assert.equal(assess({...a,exception:'unknown'}).status,'review');
+  assert.equal(assess({...a,exception:'yes',when:'after'}).status,'stop');
 });

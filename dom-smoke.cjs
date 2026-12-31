@@ -32,9 +32,13 @@ function env(file,hash=''){
  e=env('eligibility.html');e.run('guided.js');e.run('screening.js');e.window.AdriaticGuided.costList.refresh();
  const submit=(choices)=>{for(const [k,v] of Object.entries(choices)){const input=e.document.querySelector('input[name="'+k+'"][value="'+v+'"]');assert.ok(input,k);input.checked=true;}e.document.querySelector('#screenForm').dispatchEvent(new e.window.Event('submit',{cancelable:true}))};
  assert.equal(e.document.querySelectorAll('.screening-group fieldset').length,3);
+ assert.equal(e.document.querySelectorAll('.screen-help').length,2);
+ const parentHint=e.document.querySelector('#screen-hint-parent');assert.ok(parentHint.textContent.includes('grandparent'));assert.equal(parentHint.parentElement.getAttribute('aria-describedby'),'screen-hint-parent');
+ const parentHelp=parentHint.parentElement.querySelector('details');parentHelp.open=true;assert.ok(parentHelp.querySelector('summary').textContent.includes('Examples and explanation'));
  submit({country:'au',ancestor:'yes',parent:'no'});assert.equal(e.document.querySelectorAll('.screening-group fieldset').length,5);
  submit({relationship:'grandparent',when:'after',place:'croatia',permanent:'yes',destination:'no'}); // values checked below
  assert.equal(e.document.querySelectorAll('.screening-group fieldset').length,5);
+ assert.equal(e.document.querySelectorAll('#screen-conditions-exception li').length,3);
  submit({exception:'no',alternative:'no',evidence:'yes',review:'no',married:'no'});
  submit({licenceMatch:'no',proofConfirmed:'no'});
  assert.equal(e.document.querySelector('#screenResult').hidden,false);assert.ok(e.document.querySelector('#screenResult').textContent.includes('8 October 1991'));assert.ok(e.document.querySelector('#screenResult').textContent.includes('Licence jurisdiction differs'));

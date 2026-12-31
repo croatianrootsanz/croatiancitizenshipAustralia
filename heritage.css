@@ -144,3 +144,20 @@
 
 /* Readiness and correspondence workspace */
 .planning-notice{margin:1rem 0;padding:1rem 1.15rem;border:1px solid var(--line,#c7d0d5);border-left:4px solid #477d77;border-radius:10px;background:var(--panel,#f5f6f2);color:var(--ink,#112d3c)}.planning-notice.attention{border-left-color:#bb5635;background:#fff2e4;color:#62331d}.planning-notice h3{margin-top:0}.planning-notice p:last-child{margin-bottom:0}.planning-choices{border:1px solid var(--line,#c8d0d0);border-radius:10px;margin:1rem 0;padding:1rem}.planning-choices>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem}.planning-choices .inline-check{display:flex;gap:.45rem;align-items:center}.request-tool{max-width:900px;margin:auto}.request-tool textarea{width:100%;resize:vertical;font-family:inherit;line-height:1.55;min-height:240px}.expiry-note.attention,.expiry-note.invalid,.expiry-note.near{font-weight:650}.planning-notice a{color:inherit;text-decoration:underline}.planning-notice.attention a{color:#62331d}.workspace-card details{margin:1rem 0}@media(max-width:600px){.planning-choices>div{grid-template-columns:1fr 1fr}.request-tool textarea{min-height:300px}}
+
+/* Eligibility clues: visible guidance and native accessible, touch-friendly disclosure. */
+.screening-group .screen-hint{font-size:.86rem;line-height:1.55;color:var(--muted);margin:1px 0 8px}
+.screen-conditions{font-size:.88rem;line-height:1.5;margin:8px 0 10px;padding:10px 12px 10px 30px;border-left:3px solid #477d77;background:#f3f6f2;border-radius:0 6px 6px 0}
+.screen-conditions li+li{margin-top:5px}
+.screen-help{margin:0 0 10px;border-bottom:1px solid var(--line)}
+.screen-help summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 2px;color:#245b5a;font-size:.82rem;font-weight:750;list-style:none;cursor:pointer}
+.screen-help summary::-webkit-details-marker{display:none}
+.screen-help summary:hover{text-decoration:underline}
+.screen-help-icon{display:inline-grid;place-items:center;width:19px;height:19px;flex:none;border:1px solid currentColor;border-radius:50%;font:700 12px/1 Georgia,serif}
+.screen-help-chevron{margin-left:auto;font-size:1.12rem;transform:rotate(0)}
+.screen-help[open] .screen-help-chevron{transform:rotate(180deg)}
+.screen-help-body{padding:2px 11px 12px 28px;font-size:.85rem;line-height:1.55;color:var(--ink)}
+.screen-help-body p{margin:0 0 9px}
+.screen-help-body p:last-child{margin-bottom:0}
+.screen-help-body a{display:inline-block;text-decoration:underline;color:#245b5a;overflow-wrap:anywhere;font-weight:650}
+@media(max-width:520px){.screening-group fieldset{padding:12px}.screen-help-body{padding-left:8px}.screen-conditions{padding-left:25px}}

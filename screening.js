@@ -16,19 +16,86 @@ const SOURCE={
 const Q={
  country:['Where do you live?',[['au','Australia'],['nz','New Zealand'],['other','Another country']]],
  ancestor:['Do you have a Croatian ancestor?',[['yes','Yes'],['unknown','Not sure'],['no','No']]],
- parent:['Was a parent a Croatian citizen when you were born?',[['yes','Yes'],['no','No'],['unknown','Not sure']]],
- relationship:['How are you related to the Croatian emigrant?',[['self','I emigrated myself'],['parent','Parent'],['grandparent','Grandparent'],['great','Great-grandparent'],['earlier','Earlier direct ancestor'],['unknown','Not sure']]],
- when:['When did that ancestor leave?',[['before','Before 8 October 1991'],['after','On or after 8 October 1991'],['unknown','Unknown']]],
- place:['Where did the emigrant leave from?',[['croatia','Present-day Croatia'],['former','Another area of a former state that included Croatia'],['other','Somewhere else'],['unknown','Not sure']]],
- permanent:['Did they leave intending to live abroad permanently?',[['yes','Yes'],['no','No, it was temporary'],['unknown','Not sure']]],
- destination:['Was their move only to another part of the same former state, such as within Yugoslavia at the time?',[['yes','Yes'],['no','No, they moved abroad'],['unknown','Not sure']]],
- exception:['Do you know of renunciation of Croatian citizenship, a move under an international treaty, or a lack of prior Croatian republican citizenship/local affiliation?',[['yes','Yes, one or more'],['no','None known'],['unknown','Not sure']]],
- alternative:['Could another Croatian citizenship route be relevant?',[['spouse','Spouse connected to a Croatian emigrant or descendant'],['ethnic','Evidence of belonging to the Croatian people'],['citizen','I am already registered as a Croatian citizen'],['no','None known'],['unknown','Not sure']]],
- evidence:['Can you document the ancestor and each link to yourself?',[['yes','Yes, records available'],['some','Some records are missing'],['no','Not yet']]],
- review:['Is there anything that could need individual review under the legal-order, public dues or security conditions?',[['no','None known'],['yes','Yes, including a possible criminal record or other concern'],['unknown','Unsure / prefer not to answer']]],
- married:['Do you have marriage or name-change records that may be relevant?',[['yes','Yes'],['no','No'],['unknown','Not sure']]],
+ parent:['Did either of your parents already have Croatian citizenship when you were born?',[['yes','Yes'],['no','No'],['unknown','Not sure']]],
+ relationship:['Which family member originally emigrated?',[['self','I emigrated myself'],['parent','Parent'],['grandparent','Grandparent'],['great','Great-grandparent'],['earlier','Earlier direct ancestor'],['unknown','Not sure']]],
+ when:['When did your ancestor move abroad to settle?',[['before','Before 8 October 1991'],['after','On or after 8 October 1991'],['unknown','Unknown']]],
+ place:['Where did your ancestor live before moving overseas?',[['croatia','A place inside Croatia’s borders today'],['former','Another region of a former country that included Croatia'],['other','Somewhere else'],['unknown','Not sure']]],
+ permanent:['Did they intend to settle abroad permanently?',[['yes','Yes'],['no','No, it was temporary'],['unknown','Not sure']]],
+ destination:['Was the move only within the same country or state union at the time?',[['yes','Yes'],['no','No, they moved abroad'],['unknown','Not sure']]],
+ exception:['Did any of these special circumstances apply to your emigrating ancestor?',[['yes','Yes, at least one applies'],['no','None known'],['unknown','Not sure']]],
+ alternative:['Does any other citizenship pathway sound relevant to you?',[['spouse','Spouse connected to a Croatian emigrant or descendant'],['ethnic','Evidence of belonging to the Croatian people'],['citizen','I am already registered as a Croatian citizen'],['no','None known'],['unknown','Not sure']]],
+ evidence:['Do you have records to prove your family connection or your own emigration?',[['yes','Yes, records available'],['some','Some records are missing'],['no','Not yet']]],
+ review:['Is there anything the Croatian authorities may need to review individually?',[['no','None known'],['yes','Yes, including a possible criminal record or other concern'],['unknown','Unsure / prefer not to answer']]],
+ married:['Could marriage or a change of name affect your documents?',[['yes','Yes'],['no','No'],['unknown','Not sure']]],
  licenceMatch:['Is your driver’s licence issued in your current state or territory?',[['yes','Yes'],['no','No, issued elsewhere'],['none','I have no driver’s licence'],['unknown','Not sure']]],
  proofConfirmed:['Has your consulate confirmed your proof of current residence is acceptable?',[['yes','Yes'],['no','Not yet'],['unknown','Unsure']]]
+};
+// Compact clues are always visible; the extra examples can be opened with a tap, click or keyboard.
+const HELP={
+ ancestor:{
+  hint:'A parent, grandparent, great-grandparent or earlier direct ancestor can count. If you personally emigrated from Croatia, select Yes too.',
+  examples:['For example, your grandfather was born on Korčula and settled in New Zealand. You can answer Yes even if your parents were born in New Zealand.','You do not need to know the exact village or already have their certificates. If your family connection is unclear, choose Not sure.']
+ },
+ parent:{
+  hint:'This means legal citizenship at the time of your birth, not just Croatian ancestry. Choose No if you know neither parent was a citizen. You can still continue through a grandparent.',
+  examples:['If your mum was already a Croatian citizen when you were born in Australia, answer Yes, even if she did not hold a current passport.','If your dad only acquired Croatian citizenship after you were born, that does not establish that he was a citizen at your birth. If his historical or registered status is unclear, choose Not sure.','A parent with Croatian heritage may not have been a legal citizen. Direct acquisition by origin and the emigrant-descendant pathway are different.'],
+  source:['Official consular guidance on registering a child born abroad','https://mvep.gov.hr/consular-information-145927/registration-of-birth/180425?big=0']
+ },
+ relationship:{
+  hint:'Choose the person who first emigrated from Croatia (or a relevant historic region), rather than the family member born in Australia or New Zealand.',
+  examples:['Your grandfather moved from Split to Sydney. Your father was born in Sydney. Choose Grandparent.','If your great-grandmother moved to Auckland and your grandmother was born there, choose Great-grandparent. There is no fixed generation limit for the Article 11 descendant pathway, but each link needs evidence.']
+ },
+ when:{
+  hint:'The legal cutoff for the standard Article 11 route is before 8 October 1991. This is an exact date, not just the year of the war.',
+  examples:['A grandparent who settled in Perth in 1965 fits the date condition. Someone who first emigrated in 1993 does not fit that standard condition.','If you only know they left in 1991 and cannot establish the date, choose Unknown. Other citizenship routes may still apply.'],
+  source:['Official law: Article 11 amendment',SOURCE.law]
+ },
+ place:{
+  hint:'Think about today’s borders, even if the old documents say Yugoslavia, Austria-Hungary or another historical name. Split, Zagreb, Dubrovnik and Korčula are in Croatia today.',
+  examples:['A grandparent who left Korčula in 1925 should be recorded as having come from a place within modern Croatia, despite historical changes in country names.','If the person was ethnically Croatian and left a region outside today’s Croatia that belonged to the same former country at the time, there may be an exception. For example, a Croatian person who emigrated from Bosnia and Herzegovina during Yugoslavia. Choose the former-country option for individual review.','If you only know a port of departure or a birthplace, try to establish where they actually lived before emigrating.'],
+  source:['Official Croatian citizenship overview (emigrant definition)', 'https://mvep.gov.hr/UserDocsImages/2023/datoteke/Croatian%20Citizenship%20Overview%20October%202023.pdf']
+ },
+ permanent:{
+  hint:'Was it a move to establish a new home, rather than a holiday, temporary work contract or short stay overseas?',
+  examples:['Your grandmother moved to Australia to settle and raise her family. That suggests a permanent move.','A brief stay in New Zealand with a clear plan to return home is different. If the original intention is uncertain, select Not sure.']
+ },
+ destination:{
+  hint:'This asks where they moved at the time. An overseas move to Australia or New Zealand normally answers No to this question.',
+  examples:['A move from Split to Sydney while Croatia was part of Yugoslavia is a move abroad, so choose No.','A move from Croatia to another Yugoslav republic while both were in Yugoslavia is not the same as emigration abroad. If the family later emigrated internationally, seek individual review of that history.'],
+  source:['Official law: Article 11 amendment',SOURCE.law]
+ },
+ exception:{
+  hint:'This is about unusual legal circumstances affecting the person who emigrated, not whether you have an Australian or New Zealand passport.',
+  conditions:['They formally gave up Croatian citizenship (renounced it).','Their move was specifically made under an international agreement between countries, rather than an ordinary migration.','They left Croatia without having had the relevant historical Croatian republican citizenship or recognised local right of domicile there.'],
+  examples:['Taking up Australian or New Zealand citizenship does not by itself prove a formal renunciation. Look for a record confirming it.','An ordinary work visa, immigration visa or passenger ticket does not by itself mean an international agreement applied.','Historical republican citizenship and local domicile are formal legal concepts. A missing old passport or birth certificate does not prove the condition was unmet.','If you know of none of these circumstances, choose None known. If you have a reason to be uncertain, choose Not sure. An uncertain or positive answer needs review, not an automatic refusal.'],
+  source:['Official Croatian citizenship overview (emigrant exclusions)','https://mvep.gov.hr/UserDocsImages/2023/datoteke/Croatian%20Citizenship%20Overview%20October%202023.pdf']
+ },
+ alternative:{
+  hint:'This checks possible routes other than the one based on an ancestor who emigrated.',
+  examples:['You may need to investigate a spouse-based pathway, evidence of belonging to the Croatian people, or confirmation of citizenship you already hold.','Choose None known if you have no reason to think these apply.']
+ },
+ evidence:{
+  hint:'You may need birth, marriage, name-change, citizenship and migration records. Missing documents do not automatically mean you are ineligible.',
+  examples:['For a grandfather-based application, you might need your birth certificate naming your parent, your parent’s birth certificate naming your grandfather, and records identifying your grandfather and his move abroad.','If applying through a citizen parent, check their citizenship at your birth. If you emigrated yourself, check records of your own citizenship or affiliation and emigration.']
+ },
+ review:{
+  hint:'This concerns possible issues with criminal history, outstanding public dues or security requirements. Do not enter details here.',
+  examples:['A criminal record does not automatically mean that every applicant is ineligible. The authorities assess the individual circumstances.','Select Unsure / prefer not to answer if you do not know or do not wish to disclose anything. Your answer stays in memory only.'],
+  source:['Official law: Article 8 amendment',SOURCE.law]
+ },
+ married:{
+  hint:'If a surname changed through marriage or another legal process, you may need records linking the names.',
+  examples:['A marriage certificate may connect a birth surname with a married surname. This is about document preparation, not an eligibility condition.']
+ },
+ licenceMatch:{
+  hint:'If you live in Victoria but your licence is still issued in Queensland, choose No. Your consular office may need acceptable proof of your current residence.',
+  examples:['Do not assume working or renting in the state is enough. Confirm your consulate’s accepted address evidence before attending or ordering time-sensitive records.','If you have no driver’s licence, select that option and ask which alternatives are accepted.'],
+  source:['Australian Croatian mission citizenship information',SOURCE.au]
+ },
+ proofConfirmed:{
+  hint:'Has the consulate told you that your current address evidence is acceptable for its jurisdiction?',
+  examples:['If you have not checked, choose Not yet. A future appointment booking does not necessarily confirm your proof of address is acceptable.']
+ }
 };
 function next(k,a){
  switch(k){
@@ -77,7 +144,7 @@ function assess(a){
  if(a.permanent==='unknown')unknown.push('Confirm whether emigration was intended to be permanent.');
  if(a.destination==='yes')issues.push('Moving within the same former state at that time is excluded from the Article 11 definition.');
  if(a.destination==='unknown')unknown.push('Confirm the destination and historical state boundaries.');
- if(a.exception==='yes')issues.push('An Article 11 statutory exclusion may apply (treaty migration, renunciation, or lack of required prior affiliation).');
+ if(a.exception==='yes')unknown.push('A possible Article 11 exclusion needs individual verification. Confirm the circumstances of any formal renunciation, treaty-based move, or historical citizenship/right-of-domicile issue before spending money.');
  if(a.exception==='unknown')unknown.push('Check whether a statutory exclusion applies.');
  if(a.relationship==='unknown')unknown.push('Confirm the direct line of descent.');
  if(a.evidence!=='yes')unknown.push('Locate records linking each relevant generation and proving emigration.');
@@ -106,7 +173,7 @@ const registry={
 const currencyOf=x=>x==='NZ'||x==='CUSTOM_NZ'?'NZD':'AUD';
 const num=x=>Math.max(0,Math.min(100000,Number(x)||0));
 function totals(rows){let total={AUD:0,NZD:0},count={AUD:0,NZD:0};rows.forEach(r=>{let c=currencyOf(r.issuer),v=num(r.price)+num(r.apostille)+num(r.translate);total[c]+=v*num(r.qty);count[c]+=num(r.qty)});return {total,count}}
-if(typeof module!=='undefined')module.exports={Q,next,assess,registry,totals,currencyOf,screeningPath,screeningGroups,pruneScreenAnswers};
+if(typeof module!=='undefined')module.exports={Q,HELP,next,assess,registry,totals,currencyOf,screeningPath,screeningGroups,pruneScreenAnswers};
 if(typeof document!=='undefined'){
 const by=id=>document.getElementById(id);
 const make=(t,txt,cls)=>{let n=document.createElement(t);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
@@ -120,9 +187,12 @@ function show(){
  let title=make('h2',g.title,'question-title');title.tabIndex=-1;box.replaceChildren(title);
  const grid=make('div',undefined,'screening-group');
  for(const k of g.keys){let q=Q[k],fieldset=make('fieldset'),legend=make('legend',q[0]);fieldset.append(legend);
- if(k==='review')fieldset.append(make('p','Do not share offences, health data or other personal details. This answer stays in memory only.','small-text'));
- if(k==='licenceMatch')fieldset.append(make('p','A licence from another state can lead to a refused appointment, even if you live and work in the correct jurisdiction. Ask about accepted proof before attending.','small-text'));
- if(k==='when')fieldset.append(make('p','The statutory cutoff is before 8 October 1991, not simply before or during the war.','small-text'));
+ const help=HELP[k];if(help){
+  const hint=make('p',help.hint,'screen-hint');hint.id='screen-hint-'+k;fieldset.append(hint);fieldset.setAttribute('aria-describedby',hint.id);
+  if(help.conditions){const list=make('ul',undefined,'screen-conditions');list.id='screen-conditions-'+k;help.conditions.forEach(item=>list.append(make('li',item)));fieldset.append(list);fieldset.setAttribute('aria-describedby',hint.id+' '+list.id)}
+  const detail=make('details',undefined,'screen-help');const summary=make('summary');const icon=make('span','i','screen-help-icon');icon.setAttribute('aria-hidden','true');summary.append(icon,make('span','Examples and explanation'),make('span','⌄','screen-help-chevron'));summary.lastChild.setAttribute('aria-hidden','true');detail.append(summary);
+  const body=make('div',undefined,'screen-help-body');help.examples.forEach(t=>body.append(make('p',t)));if(help.source)body.append(anchor(help.source[0],help.source[1]));detail.append(body);fieldset.append(detail);
+ }
  let opts=make('div',undefined,'options');q[1].forEach(([v,label])=>{let l=make('label',undefined,'option'),i=make('input');i.type='radio';i.name=k;i.value=v;i.required=true;i.checked=answers[k]===v;l.append(i,make('span',label));opts.append(l)});fieldset.append(opts);grid.append(fieldset)}
  box.append(grid);by('screenBack').disabled=pos===0;by('screenNext').textContent=pos===groups.length-1?'View screening result':'Next step →';
 }
