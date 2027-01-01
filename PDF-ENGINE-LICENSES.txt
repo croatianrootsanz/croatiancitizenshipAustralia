@@ -710,3 +710,5 @@ THE SOFTWARE.
 English traineddata: Tesseract OCR trained data distributed under Apache License 2.0 (https://github.com/tesseract-ocr/tessdata).
 
 Croatian traineddata: Tesseract tessdata_fast, Apache 2.0, https://github.com/tesseract-ocr/tessdata_fast/blob/main/hrv.traineddata
+
+Māori traineddata (mri): Tesseract tessdata_fast, Apache 2.0, https://github.com/tesseract-ocr/tessdata_fast/blob/main/mri.traineddata

@@ -3,12 +3,12 @@ const clean=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ');
 export const fold=s=>clean(s).toLocaleLowerCase('en').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
 const phrase=s=>fold(s).replace(/’/g,"'").replace(/[.,:;–—()]/g,' ').replace(/\s+/g,' ').trim();
 const fieldDefs={
- name:['full name','name','name of child','child name','child full name','name of person','ime i prezime','ime i prezime djeteta','ime i prezime osobe'],
- given:['given names','given name','first names','first name','forenames','ime','osobno ime'],
+ name:['full name','name in full','full name of deceased','name of deceased','name of child (in full)','name','name of child','name of the child','child name','child’s name','child\'s name','child full name','name of person','ime i prezime','ime i prezime djeteta','ime i prezime osobe'],
+ given:['given name(s)','given names','given name','first names','first name','forenames','ime','osobno ime'],
  surname:['surname','last name','family name','prezime'],
  maiden:['maiden name','birth surname','surname at birth','rođeno prezime','djevojačko prezime'],
- date:['date of birth','birth date','dob','datum rođenja','nadnevak rođenja'],
- place:['place of birth','birth place','birthplace','mjesto rođenja','mjesto i država rođenja'],
+ date:['date and time of birth','date and place of birth','date of birth','birth date','date born','born on','dob','datum rođenja','nadnevak rođenja','dan mjesec i godina rođenja','dan rođenja'],
+ place:['birth town or city','town or city of birth','locality of birth','place of birth','birth place','birthplace','mjesto rođenja','mjesto i država rođenja'],
  motherName:['mother name','mother full name','mother’s full name',"mother's full name",'name of mother','mother’s name',"mother's name",'ime i prezime majke','majka'],
  motherGiven:['mother given names','mother first name','mother forenames','mother given name','ime majke'],
  motherSurname:['mother surname','mother family name','mother maiden surname','prezime majke'],
@@ -27,28 +27,170 @@ const fieldDefs={
  marriageDate:['date of marriage','marriage date','datum sklapanja braka','datum vjenčanja'],
  previousName:['previous name','former name','old name','prijašnje ime','prethodno ime'],
  newName:['new name','changed name','novo ime'],
- issue:['date of issue','issue date','issued on','date issued','datum izdavanja','izdano dana','izdan dana'],
- authority:['issuing authority','registrar','registry','issued by','izdavatelj','nadležno tijelo','matični ured'],
+ issue:['date of issue','issue date','issued on','date issued','date of certificate','date of certification','datum izdavanja','izdano dana','izdan dana'],
+ authority:['issuing authority','issuing office','registrar','registry','issued by','izdavatelj','nadležno tijelo','matični ured'],
  apostille:['apostille date','date of apostille','datum apostille','datum apostila'],
+ apostilleRef:['apostille number','apostille reference','apostille certificate number','apostille no','broj apostila'],
+ translationDate:['translation date','date of translation','datum prijevoda'],
  country:['country of issue','issuing country','država izdavanja']
 };
-const catalog=Object.entries(fieldDefs).flatMap(([key,names])=>names.map(n=>({key,label:phrase(n)}))).sort((a,b)=>b.label.length-a.label.length);
-const typePatterns=[['apostille',/\bapostille\b|\bapostila\b/],['translation',/certified translation|ovjereni prijevod|sudski tumac/],['name-change',/change of name|name change|promjena imena|promjena osobnog imena/],['marriage',/marriage certificate|certificate of marriage|vjencani list|izvadak iz matice vjencanih|vjen canon/],['birth',/birth certificate|certificate of birth|rodni list|izvadak iz matice rodenih|matica rodenih/],['death',/death certificate|certificate of death|smrtni list|izvadak iz matice umrlih/],['citizenship',/domovnica|citizenship certificate|certificate of citizenship|potvrda o drzavljanstvu/],['passport',/\bpassport\b|\bputovnica\b/],['migration',/naturalisation|naturalization|immigration|passenger arrival|iseljen|useljavanje/]];
-export const fieldLabels={name:'Full name as written',given:'Given names',surname:'Surname',maiden:'Birth / maiden surname',date:'Birth date',place:'Birthplace',motherName:'Mother’s full name',motherGiven:'Mother’s given names',motherSurname:'Mother’s surname',motherDate:'Mother’s birth date',motherPlace:'Mother’s birthplace',fatherName:'Father’s full name',fatherGiven:'Father’s given names',fatherSurname:'Father’s surname',fatherDate:'Father’s birth date',fatherPlace:'Father’s birthplace',parentName:'Parent name (unspecified)',parentDate:'Parent birth date',parentPlace:'Parent birthplace',spouse:'Spouse name',marriageDate:'Marriage date',deathDate:'Death date',previousName:'Previous name',newName:'New name',issue:'Issue date',authority:'Issuing authority',apostille:'Apostille date',country:'Country of issue'};
-export function classifyDocument(text){let t=phrase(text);let hits=typePatterns.filter(([,p])=>p.test(t)).map(([k])=>k);let countries=[];if(/\baustralia\b|\baustralija\b|new south wales|western australia|queensland|victoria registry|south australia|tasmania|northern territory/.test(t))countries.push('Australia');if(/new zealand|novi zeland|aotearoa/.test(t))countries.push('New Zealand');if(/republika hrvatska|republic of croatia|\bhrvatska\b/.test(t))countries.push('Croatia');if(/jugoslavija|yugoslavia/.test(t))countries.push('Historical Yugoslavia');return {type:hits.length===1?hits[0]:'unknown',typeHints:hits,country:countries.length===1?countries[0]:'Unconfirmed',countryHints:countries}}
-const dateKeys=new Set(['date','motherDate','fatherDate','parentDate','marriageDate','deathDate','issue','apostille']);
+// Recognition uses folded label tokens only; values keep their original spelling and macrons.
+// NZ bilingual forms repeat the English label in te reo Māori, sometimes on the next line.
+const nzLabels={
+ given:['first / given name(s)','first / given names','first i given name(s)','first i given names','first l given name(s)','firstlgiven name(s)','firstigiven name(s)','firslgiven name(s)','firsligiven name(s)','firstgiven name(s)','first or given names','all first or given names','ingoa tuatahi','ngā ingoa tuatahi','te ingoa tuatahi','ingoa tuatahi katoa','ngā ingoa tuatahi katoa'],
+ surname:['surname / family name','surname or family name','surname i family name','surname l family name','ingoa whānau','te ingoa whānau','ngā ingoa whānau'],
+ name:['ingoa katoa','te ingoa katoa','ingoa tūturu'],
+ date:['date of birth (day month year)','date of birth (dd/mm/yyyy)','date / time of birth','rā whānau','te rā whānau','rā i whānau','te rā i whānau','rā whanautanga','te rā whanautanga','rā i whānau ai','te rā i whānau ai'],
+ place:['wāhi whānau','te wāhi whānau','wāhi i whānau','te wāhi i whānau','wāhi i whānau ai','te wāhi i whānau ai'],
+ maiden:['surname / family name at birth','surname or family name at birth','surname i family name at birth','surname l family name at birth','ingoa whānau i te whanautanga','ingoa whānau i te whānautanga'],
+ issue:['rā i tukuna ai','te rā i tukuna ai','rā whakaputa','te rā whakaputa'],
+ // These fields have no equivalent in the current review schema. Treat as boundaries,
+ // never as given names, dates or current surnames.
+ ignore:['first / given name(s) at birth','first / given names at birth','first i given name(s) at birth','first l given name(s) at birth','firstlgiven name(s) at birth','firstigiven name(s) at birth','firslgiven name(s) at birth','firsligiven name(s) at birth','firstgiven name(s) at birth','first or given names at birth','given names at birth','given name(s) at birth','ingoa tuatahi i te whanautanga','ngā ingoa tuatahi i te whanautanga','ingoa tuatahi i te whānautanga','name at birth','full name at birth','birth name','name changes','name change(s)','ngā huringa ingoa','ngā panonitanga ingoa','age','age of mother','age of father','age at birth','ngā tau','te pakeke','pakeke','sex','sex / gender','tāne / wahine','tāne wahine rānei','ira','registration number','te tau rēhita','new zealand citizenship by birth','citizenship by birth','he kirirarau o aotearoa','he kirirarau aotearoa','date of registration','registration date','date registered','multiple birth','certified copy','new zealand birth certificate','te tiwhikete whanautanga ki aotearoa']
+};
+const tokens=s=>[...String(s||'').matchAll(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*/gu)].map(m=>({word:fold(m[0]).replace(/’/g,"'"),end:m.index+m[0].length}));
+const labelNorm=s=>tokens(s).map(t=>t.word).join(' ');
+const catalog=[...Object.entries(fieldDefs).flatMap(([key,names])=>names.map(n=>({key,label:labelNorm(n),language:'base'}))),...Object.entries(nzLabels).flatMap(([key,names])=>names.map(n=>({key,label:labelNorm(n),language:/\b(ingoa|wahi|whanau|ra|pakeke|tane|tau|ira|huringa|panonitanga|kirirarau|tiwhikete)\b/.test(labelNorm(n))||/\bwhanautanga\b/.test(labelNorm(n))?'mri':'eng'})))].map(c=>({...c,words:c.label.split(' ')})).sort((a,b)=>b.words.length-a.words.length||b.label.length-a.label.length);
+const roleLabels=new Map([
+ ...['mother','majka','mother details','podaci o majci','mother whaea','mother i whaea','mother l whaea','mother te whaea','whaea','te whaea','mother mama','māmā'].map(x=>[labelNorm(x),'mother']),
+ ...['father','otac','father details','podaci o ocu','father matua','father i matua','father l matua','father te matua','father papa','father i papa','father pāpā','pāpā','te pāpā'].map(x=>[labelNorm(x),'father']),
+ ...['child','dijete','child details','podaci o djetetu','subject','child tamaiti','child i tamaiti','child l tamaiti','tamaiti','te tamaiti'].map(x=>[labelNorm(x),''])
+]);
+function readLabel(value){
+ const source=String(value||'').trim(),parts=tokens(source);
+ const match=catalog.find(c=>parts.length>=c.words.length&&c.words.every((w,i)=>parts[i].word===w));
+ if(!match)return null;
+ let rest=source.slice(parts[match.words.length-1].end).replace(/^[\s:;=|/\–—()\-]+/,'').trim();
+ // Remove a repeated translated label only when it is the same field and is recognisably Māori.
+ // Do not translate, accent-strip, rearrange or otherwise rewrite an actual name.
+ const remaining=tokens(rest);
+ const alias=catalog.find(c=>c.key===match.key&&c.language!==match.language&&(c.language==='mri'||match.language==='mri')&&remaining.length>=c.words.length&&c.words.every((w,i)=>remaining[i].word===w));
+ if(alias)rest=rest.slice(remaining[alias.words.length-1].end).replace(/^[\s:;=|/\–—()\-]+/,'').trim();
+ return {...match,value:rest};
+}
+function roleOf(value){
+ const label=labelNorm(value);
+ if(roleLabels.has(label))return roleLabels.get(label);
+ // Bilingual section headings occasionally acquire spurious vertical-rule glyphs or a section number.
+ const simplified=label.replace(/^(?:(?:[il]|\d+) )+/,'').replace(/(?: [il])+$/,'');
+ if(/^(?:mother (?:i |l )?whaea|father (?:i |l )?(?:matua|papa)|child (?:i |l )?tamaiti)$/.test(simplified)&&roleLabels.has(simplified))return roleLabels.get(simplified);
+ return undefined;
+}
+const isBoundary=value=>roleOf(value)!==undefined||!!readLabel(value);
+
+const typePatterns=[
+ ['apostille',/\bapostille\b|\bapostila\b|convention de la haye|hague convention of 5 october 1961|convention of 5 october 1961/],
+ ['translation',/certified translation|translation from|ovjereni prijevod|sudski tumac|certified translator|certified true translation/],
+ ['police',/national police( history)? (check|certificate)|criminal (record|history)( check| certificate| statement)|police clearance( certificate)?|police certificate|criminal conviction history|criminal records check|kaznenoj evidenciji|uvjerenje o nekaznjavanju/],
+ ['name-change',/change of name|name change|promjena imena|promjena osobnog imena/],
+ ['marriage',/marriage certificate|certificate of marriage|record of marriage|marriage register|vjencani list|izvadak iz matice vjencanih|matica vjencanih|izvod iz maticne knjige vjencanih/],
+ ['birth',/tiwhikete whanautanga|birth certificate|certificate of birth|record of birth|certified copy of (an )?entry of birth|birth registration|birth register|birth registration certificate|rodni list|izvadak iz matice rodenih|matica rodenih|izvod iz maticne knjige rodenih|izvod iz matice rodenih/],
+ ['death',/death certificate|certificate of death|record of death|death registration|death register|smrtni list|izvadak iz matice umrlih|matica umrlih|izvod iz maticne knjige umrlih/],
+ ['citizenship',/domovnica|citizenship certificate|certificate of citizenship|potvrda o drzavljanstvu/],
+ ['passport',/\bpassport\b|\bputovnica\b/],
+ ['migration',/naturalisation|naturalization|immigration|passenger arrival|iseljen|useljavanje/]
+];
+const authKinds=new Set(['apostille','translation']);
+export const fieldLabels={name:'Full name as written',given:'Given names',surname:'Surname',maiden:'Birth / maiden surname',date:'Birth date',place:'Birthplace',motherName:'Mother’s full name',motherGiven:'Mother’s given names',motherSurname:'Mother’s surname',motherDate:'Mother’s birth date',motherPlace:'Mother’s birthplace',fatherName:'Father’s full name',fatherGiven:'Father’s given names',fatherSurname:'Father’s surname',fatherDate:'Father’s birth date',fatherPlace:'Father’s birthplace',parentName:'Parent name (unspecified)',parentDate:'Parent birth date',parentPlace:'Parent birthplace',spouse:'Spouse name',marriageDate:'Marriage date',deathDate:'Death date',previousName:'Previous name',newName:'New name',issue:'Issue date',authority:'Issuing authority',apostille:'Apostille date',apostilleRef:'Apostille reference as written',translationDate:'Translation date',country:'Country of issue'};
+export function classifyDocument(text){
+ const t=phrase(text),hits=typePatterns.filter(([,p])=>p.test(t)).map(([k])=>k),primary=hits.filter(k=>!authKinds.has(k));
+ const countries=[];
+ if(/\baustralia\b|\baustralija\b|new south wales|western australia|queensland|victoria registry|south australia|tasmania|northern territory|department of foreign affairs and trade/.test(t))countries.push('Australia');
+ if(/new zealand|novi zeland|aotearoa|department of internal affairs/.test(t))countries.push('New Zealand');
+ if(/republika hrvatska|republic of croatia|\bhrvatska\b/.test(t))countries.push('Croatia');
+ if(/jugoslavija|yugoslavia/.test(t))countries.push('Historical Yugoslavia');
+ return {type:hits.length===1?hits[0]:'unknown',typeHints:hits,country:countries.length===1?countries[0]:'Unconfirmed',countryHints:countries}
+}
+function hasNZBirthStructure(text){
+ const t=fold(text);
+ return /new zealand|aotearoa/.test(t)&&/mother\s*[i|/l]?\s*whaea/.test(t)&&/father\s*[i|/l]?\s*matua/.test(t)&&/date of birth|ra whanau/.test(t)&&/place of birth|wahi whanau/.test(t)&&/surname\s*[/i|l]?\s*family name|ingoa whanau/.test(t);
+}
+export function classifyPages(lines){
+ const grouped=new Map();
+ for(const l of lines){const p=l.page||1; if(!grouped.has(p))grouped.set(p,[]);grouped.get(p).push(l)}
+ return [...grouped].map(([page,items])=>{
+   const text=items.map(l=>l.text).join('\n'),classification=classifyDocument(text);
+   // This is an apparent authentication marking, not a genuine or verified apostille.
+   const heading=phrase(items.slice(0,12).map(l=>l.text).join(' '));
+   const hasApostille=classification.typeHints.includes('apostille');
+   const hasTranslation=classification.typeHints.includes('translation');
+   const apostilleHeading=items.slice(0,4).some(l=>/^(apostille|apostila)( |$)|^convention de la haye/.test(phrase(l.text)));
+   const translationHeading=items.slice(0,4).some(l=>/^(certified translation|translation from|ovjereni prijevod|certified true translation)/.test(phrase(l.text)));
+   const headingHits=typePatterns.filter(([k,p])=>!authKinds.has(k)&&p.test(heading)).map(([k])=>k);
+   const initialKind=hasApostille&&apostilleHeading?'apostille':hasTranslation&&translationHeading?'translation':headingHits.length===1?headingHits[0]:classification.type;
+   // A bilingual NZ birth layout can contain a 'name changed' section. Infer only
+   // a suggested primary birth type when the full birth layout is present and no
+   // distinct name-change certificate title is visible.
+   const explicitChange=items.slice(0,4).some(l=>/^(?:certificate of (?:a )?(?:name change|change of name)|name change certificate|change of name certificate)/.test(phrase(l.text)));
+   const kind=['name-change','unknown'].includes(initialKind)&&!explicitChange&&hasNZBirthStructure(text)?'birth':initialKind;
+   return {page,classification,kind,hasApostille,hasTranslation,confirmed:false};
+ });
+}
+const dateKeys=new Set(['date','motherDate','fatherDate','parentDate','marriageDate','deathDate','issue','apostille','translationDate']);
 const months={january:1,jan:1,sijecnja:1,february:2,feb:2,veljace:2,march:3,mar:3,ozujka:3,april:4,apr:4,travanj:4,travnja:4,may:5,svibnja:5,june:6,jun:6,lipnja:6,july:7,jul:7,srpnja:7,august:8,aug:8,kolovoza:8,september:9,sep:9,rujna:9,october:10,oct:10,listopada:10,november:11,nov:11,studenoga:11,december:12,dec:12,prosinca:12};
 export function canonicalDate(value){let s=fold(value).replace(/\s+/g,' ').replace(/\.$/,'');let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);let y,mo,d;if(m){[,y,mo,d]=m.map(Number)}else{m=s.match(/^(\d{1,2})[.\/-]\s*(\d{1,2})[.\/-]\s*(\d{4})$/);if(m){d=+m[1];mo=+m[2];y=+m[3]}else{m=s.match(/^(\d{1,2})\.?\s+([a-z]+)\s+(\d{4})$/);if(!m||!months[m[2]])return null;d=+m[1];mo=months[m[2]];y=+m[3]}}if(y<1000||y>2200)return null;let dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()+1!==mo||dt.getUTCDate()!==d)return null;return [y,String(mo).padStart(2,'0'),String(d).padStart(2,'0')].join('-')}
-export function extractDocument(input){const lines=Array.isArray(input)?input:String(input).split(/\r?\n/).map(text=>({text,page:1}));let results={};const add=(key,value,src)=>{value=clean(value);if(!value||value.length>180||catalog.some(c=>phrase(value)===c.label))return;let item={value,source:src.text,page:src.page||1,confidence:src.confidence==null?null:Math.round(src.confidence),box:src.box||null,confirmed:false,warning:dateKeys.has(key)&&!canonicalDate(value)?'Date format or value uncertain':''};let bucket=results[key]||(results[key]=[]);if(!bucket.some(x=>x.value===value))bucket.push(item)};
- let section='';for(let i=0;i<lines.length;i++){let line=lines[i],text=clean(line.text);if(!text)continue;let norm=phrase(text);if(/^(mother|majka|mother details|podaci o majci)$/.test(norm)){section='mother';continue}if(/^(father|otac|father details|podaci o ocu)$/.test(norm)){section='father';continue}if(/^(child|dijete|child details|podaci o djetetu|subject)$/.test(norm)){section='';continue}
- let match=catalog.find(c=>norm===c.label||norm.startsWith(c.label+' '));if(!match)continue;let key=match.key;
- if(section&&['name','given','surname','date','place'].includes(key)){key=section+({name:'Name',given:'Given',surname:'Surname',date:'Date',place:'Place'}[key]);}
- let sep=text.match(/^(.+?)\s*[:=]\s*(.+)$/);let val=sep&&phrase(sep[1])===match.label?sep[2]:'';
- if(!val&&norm!==match.label){let words=match.label.split(' ').length;val=text.split(/\s+/).slice(words).join(' ').replace(/^[:=\-–]\s*/,'');}
- if(!val&&norm===match.label&&lines[i+1]){let next=clean(lines[i+1].text);if(next&&!catalog.some(c=>phrase(next)===c.label||phrase(next).startsWith(c.label+' '))){add(key,next,{...lines[i+1],text:text+' → '+next});continue}}
- add(key,val,line)
+// OCR may interpret printed vertical table borders as punctuation, or as a narrow
+// I/l/1. Preserve real initials and letters; treat ambiguous glyphs as borders
+// only with geometric or adjacent labelled evidence. Never cross page boundaries.
+const verticalRule=/[|¦│┃┆┇┊┋‖∣❘❙❚｜]/u;
+const stripBorder=value=>clean(value).replace(/^[\s|¦│┃┆┇┊┋‖∣❘❙❚｜]+|[\s|¦│┃┆┇┊┋‖∣❘❙❚｜]+$/gu,'').trim();
+const onlyRule=value=>{const v=clean(value);return !!v&&verticalRule.test(v)&&/^[\s|¦│┃┆┇┊┋‖∣❘❙❚｜]+$/u.test(v)};
+const narrowGlyph=(value,source)=>/^[iIlL1]$/.test(clean(value))&&source?.box&&source.box.w>0&&source.box.h>0&&source.box.w<.012&&source.box.w/source.box.h<.35;
+const personField=key=>/^(?:name|given|surname|maiden|previousName|newName|spouse|motherName|motherGiven|motherSurname|fatherName|fatherGiven|fatherSurname|parentName)$/i.test(key);
+const possibleName=v=>/^[\p{L}][\p{L}\p{M}'’ .-]{1,179}$/u.test(v)&&!onlyRule(v);
+export function extractDocument(input){const lines=Array.isArray(input)?input:String(input).split(/\r?\n/).map(text=>({text,page:1}));let results={};const add=(key,value,src)=>{value=stripBorder(value);if(!value||onlyRule(value)||value.length>180||roleLabels.has(labelNorm(value))||catalog.some(c=>labelNorm(value)===c.label))return false;
+ // Reject obvious form punctuation fragments, never guess an identity from an unreadable box.
+ if(!/[\p{L}\p{N}]/u.test(value))return false;
+ let item={value,source:src.text,page:src.page||1,confidence:src.confidence==null?null:Math.round(src.confidence),box:src.box||null,confirmed:false,warning:dateKeys.has(key)&&!canonicalDate(value)?'Date format or value uncertain':personField(key)&&/^[iIlL1]$/.test(value)?'Single-character OCR value; inspect the original before confirming.':personField(key)&&/^(?:[iIlL1]\s+|.*\s+[iIlL1])$/u.test(value)?'Possible table-rule glyph beside a name; check the source.':''};let bucket=results[key]||(results[key]=[]);if(!bucket.some(x=>x.value===value))bucket.push(item);return true};
+ let section='',lastPage=null,previous=null;const pageHints=classifyPages(lines);
+ for(let i=0;i<lines.length;i++){
+  let line=lines[i],text=clean(line.text);const activePage=line.page||1;
+  if(lastPage!==activePage){section='';lastPage=activePage;previous=null;}
+  const pageInfo=pageHints.find(p=>p.page===activePage);if(!text)continue;
+  const norm=labelNorm(text);
+  const role=roleOf(text);if(role!==undefined){section=role;previous=null;continue}
+  let match=readLabel(text);if(!match)continue;
+  let key=match.key;
+  if(key==='ignore'||(section&&key==='maiden')){previous=null;continue;}
+  if(pageInfo?.kind==='apostille'){if(key==='issue')key='apostille';else if(!['apostille','apostilleRef','authority','country'].includes(key))continue;}
+  if(pageInfo?.kind==='translation'&&key==='issue')key='translationDate';
+  if(section&&['name','given','surname','date','place'].includes(key))key=section+({name:'Name',given:'Given',surname:'Surname',date:'Date',place:'Place'}[key]);
+  let val=stripBorder(match.value);
+  // Remove only punctuation artifacts from a nearly empty OCR label. Do not strip letters from a real name.
+  if(/^[|!_.,:;=]+$/.test(val)||onlyRule(val))val='';
+  if(/^[iIlL1]$/.test(val)&&lines[i+1]&&(lines[i+1].page||1)===activePage){const twin=readLabel(lines[i+1].text);if(twin?.key===match.key&&twin.language==='mri'&&twin.value)val='';}
+  // A separated table line may stand between a label and its name. If the
+  // ambiguous glyph is on a label itself, only skip it when followed by another
+  // name-like row or matching translation. A solitary legitimate initial stays.
+  if(personField(key)&&/^[iIlL1]$/.test(val)){
+   let k=i+1;while(k<Math.min(lines.length,i+4)&&(lines[k].page||1)===activePage&&(!clean(lines[k].text)||onlyRule(lines[k].text)))k++;
+   if(k<Math.min(lines.length,i+4)&&(lines[k].page||1)===activePage){const n=stripBorder(lines[k].text),twin=readLabel(n);if((twin?.key===match.key&&twin.language==='mri')||(!isBoundary(n)&&possibleName(n)&&narrowGlyph(val,line)))val='';}
+  }
+  // For a label with no value, inspect an adjacent matching bilingual label or one unlabelled line.
+  // Do not walk across a page, another field or a parent heading.
+  if(!val){
+   let j=i+1;
+   while(j<Math.min(lines.length,i+5)&&(lines[j].page||1)===activePage&&(!clean(lines[j].text)||onlyRule(lines[j].text)||(personField(key)&&narrowGlyph(lines[j].text,lines[j]))))j++;
+   if(j>=i+5)j=lines.length;
+   if(j<lines.length&&(lines[j].page||1)===activePage){
+    let next=stripBorder(lines[j].text),nextLabel=readLabel(next);
+    if(nextLabel&&nextLabel.key===match.key&&(nextLabel.language==='mri'||match.language==='mri')){
+      // The next iteration will read the translated row, retaining its own source coordinates.
+    }else if(!isBoundary(next)&&!(previous?.key===key&&previous.filled&&previous.index===i-1)){
+      const filled=add(key,next,{...lines[j],text:text+' → '+lines[j].text});previous={key,filled,index:j};i=j;continue;
+    }
+   }
+  }
+  // Some OCR runs mistake a vertical table rule for a one-letter label suffix. Do not
+  // discard legitimate single-letter names automatically: keep uncertain values reviewable.
+  const filled=add(key,val,line);
+  previous={key,filled:filled||Boolean(previous?.key===key&&previous?.filled&&previous.index===i-1),index:i};
  }
- const text=lines.map(l=>l.text).join('\n');return {classification:classifyDocument(text),fields:results,lines:lines.length}}
+ const text=lines.map(l=>l.text).join('\n');let classification=classifyDocument(text);
+ const primaryPages=[...new Set(pageHints.map(p=>p.kind).filter(k=>k!=='unknown'&&!authKinds.has(k)))];
+ if(primaryPages.length===1)classification={...classification,type:primaryPages[0]};
+ else if(primaryPages.length===0&&pageHints.length&&pageHints.every(p=>p.kind==='unknown'||p.kind===pageHints[0].kind)&&authKinds.has(pageHints[0].kind))classification={...classification,type:pageHints[0].kind};
+ return {classification,authentication:{pages:pageHints.filter(p=>p.hasApostille||p.hasTranslation)},pageHints,fields:results,lines:lines.length}}
 const groups=[['ivan','john','johann'],['jakov','james','jacob'],['josip','joseph'],['juraj','george'],['petar','peter'],['stjepan','stephen'],['nikola','nicholas'],['marija','mary'],['ana','anna','anne'],['katarina','catherine','katherine'],['margareta','margaret'],['antun','anthony','anton']];
 const aliasMap=new Map(groups.flatMap((g,i)=>g.map(v=>[v,i])));
 const split=s=>phrase(s).split(/\s+/).filter(Boolean);
@@ -59,6 +201,6 @@ export function compareEvidence(left,right,field){if(!clean(left)||!clean(right)
  if(field==='Name'&&knownAlias(left,right))return {state:'review',message:'Possible anglicised given name and surname spelling; require documentary link'};
  if(field==='Name'&&surnameFold(left)===surnameFold(right))return {state:'review',message:'Possible surname transliteration; require corroboration'};
  return {state:'review',message:field==='Name'?'Name discrepancy: investigate maiden, married or changed names':'Locality discrepancy: inspect historical names or boundaries'}}
-export function makeEvidenceChain(records){const allBirths=records.filter(r=>r.type==='birth').sort((a,b)=>a.generation-b.generation),out=[],groups=new Map();for(const r of allBirths){if(!groups.has(r.generation))groups.set(r.generation,[]);groups.get(r.generation).push(r)}for(const [generation,group] of groups)if(group.length>1)out.push({title:'Generation '+generation,field:'Multiple birth records',left:group.map(r=>r.label).join(' / '),right:'',state:'review',message:'More than one birth record assigned to this generation. Confirm the correct direct-line record and change other copies to supporting records before comparing this generation.'});const births=allBirths.filter(r=>groups.get(r.generation).length===1);for(let i=0;i<births.length-1;i++){let a=births[i],b=births[i+1],parent=a.parentRole==='mother'?['motherName','motherDate','motherPlace']:a.parentRole==='father'?['fatherName','fatherDate','fatherPlace']:['parentName','parentDate','parentPlace'];if(b.generation!==a.generation+1){out.push({title:'Missing generation',field:'Family link',left:a.label,right:b.label,state:'missing',message:'Add the intervening generation'});continue}for(let [index,field] of ['Name','Birth date','Birth place'].entries()){let left=a[parent[index]]||'',right=b[['name','date','place'][index]]||'';out.push({title:a.label+' → '+b.label,field,left,right,...compareEvidence(left,right,field)})}}for(let r of records.filter(r=>r.type!=='birth')){let b=births.find(x=>x.generation===r.generation);if(!b){out.push({title:r.label,field:'Family link',left:'',right:'',state:'missing',message:'Add the linked birth record'});continue}for(let [i,field] of ['Name','Birth date','Birth place'].entries()){let k=['name','date','place'][i],left=b[k]||'',right=r[k]||'';out.push({title:b.label+' ↔ '+r.label,field,left,right,...compareEvidence(left,right,field)})}
+export function makeEvidenceChain(records){const allBirths=records.filter(r=>r.type==='birth').sort((a,b)=>a.generation-b.generation),out=[],groups=new Map();for(const r of allBirths){if(!groups.has(r.generation))groups.set(r.generation,[]);groups.get(r.generation).push(r)}for(const [generation,group] of groups)if(group.length>1)out.push({title:'Generation '+generation,field:'Multiple birth records',left:group.map(r=>r.label).join(' / '),right:'',state:'review',message:'More than one birth record assigned to this generation. Confirm the correct direct-line record and change other copies to supporting records before comparing this generation.'});const births=allBirths.filter(r=>groups.get(r.generation).length===1);for(let i=0;i<births.length-1;i++){let a=births[i],b=births[i+1],parent=a.parentRole==='mother'?['motherName','motherDate','motherPlace']:a.parentRole==='father'?['fatherName','fatherDate','fatherPlace']:['parentName','parentDate','parentPlace'];if(b.generation!==a.generation+1){out.push({title:'Missing generation',field:'Family link',left:a.label,right:b.label,state:'missing',message:'Add the intervening generation'});continue}for(let [index,field] of ['Name','Birth date','Birth place'].entries()){let left=a[parent[index]]||'',right=b[['name','date','place'][index]]||'';if(index===0){if(!right)right=[b.given,b.surname].filter(Boolean).join(' ');if(!left&&a.parentRole==='mother')left=[a.motherGiven,a.motherSurname].filter(Boolean).join(' ');if(!left&&a.parentRole==='father')left=[a.fatherGiven,a.fatherSurname].filter(Boolean).join(' ')}out.push({title:a.label+' → '+b.label,field,left,right,...compareEvidence(left,right,field)})}}for(let r of records.filter(r=>r.type!=='birth'&&!['apostille','translation'].includes(r.type))){let b=births.find(x=>x.generation===r.generation);if(!b){out.push({title:r.label,field:'Family link',left:'',right:'',state:'missing',message:'Add the linked birth record'});continue}for(let [i,field] of ['Name','Birth date','Birth place'].entries()){let k=['name','date','place'][i],left=b[k]||'',right=r[k]||'';out.push({title:b.label+' ↔ '+r.label,field,left,right,...compareEvidence(left,right,field)})}
  if(r.previousName&&r.newName)out.push({title:r.label,field:'Name evidence',left:r.previousName,right:r.newName,state:'review',message:'Possible documented change; inspect the original and confirm the identity link'})}
  return out}
