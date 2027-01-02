@@ -14,8 +14,9 @@ export function syntheticDocs(){return [
  {id:'demo-migration',case_id:'demo-1',label:'Migration evidence (fictional)',doc_type:'migration',generation:2,size_bytes:1040000,review_status:'awaiting_review',issue_date:'',extracted:{},review_note:''},
  {id:'demo-police',case_id:'demo-1',label:'Police certificate (fictional)',doc_type:'police',generation:0,size_bytes:420000,review_status:'awaiting_review',issue_date:'2026-08-10',extracted:{},review_note:''}
 ]}
-export function demoAdapter(){
+export function demoAdapter(options={}){
  let cases=syntheticCases(),docs=syntheticDocs(),messages=[{id:'demo-msg',case_id:'demo-1',sender:'reviewer',body:'Fictional review request: please check the parent name on the example birth certificate.',created_at:now}];
+ if(options.blank===true){cases[0]={...cases[0],reference:'ANZ-DEMO-NEW',country:options.country==='New Zealand'?'New Zealand':'Australia',review_status:'not_requested',state:emptyState()};docs=docs.filter(d=>d.case_id!==cases[0].id);messages=[];}
  const files=new Map();const copy=x=>structuredClone(x);
  const access=(role,id)=>{if(!cases.some(c=>c.id===id)||(role!=='admin'&&id!==cases[0].id))throw Error('Application not available.');};
  const record=(role,doc)=>{const d=docs.find(d=>d.id===doc.id);if(!d)throw Error('Document not available.');access(role,d.case_id);return d;};
