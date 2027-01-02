@@ -17,15 +17,17 @@ const Q={
  country:['Where do you live?',[['au','Australia'],['nz','New Zealand'],['other','Another country']]],
  ancestor:['Do you have a Croatian ancestor?',[['yes','Yes'],['unknown','Not sure'],['no','No']]],
  parent:['Did either of your parents already have Croatian citizenship when you were born?',[['yes','Yes'],['no','No'],['unknown','Not sure']]],
- relationship:['Which family member originally emigrated?',[['self','I emigrated myself'],['parent','Parent'],['grandparent','Grandparent'],['great','Great-grandparent'],['earlier','Earlier direct ancestor'],['unknown','Not sure']]],
+ relationship:['Who is your Croatian emigrant ancestor?',[['self','I emigrated myself'],['parent','Parent'],['grandparent','Grandparent'],['great','Great-grandparent'],['earlier','Earlier direct ancestor'],['unknown','Not sure']]],
  when:['When did your ancestor move abroad to settle?',[['before','Before 8 October 1991'],['after','On or after 8 October 1991'],['unknown','Unknown']]],
  place:['Where did your ancestor live before moving overseas?',[['croatia','A place inside Croatia’s borders today'],['former','Another region of a former country that included Croatia'],['other','Somewhere else'],['unknown','Not sure']]],
  permanent:['Did they intend to settle abroad permanently?',[['yes','Yes'],['no','No, it was temporary'],['unknown','Not sure']]],
- destination:['Was the move only within the same country or state union at the time?',[['yes','Yes'],['no','No, they moved abroad'],['unknown','Not sure']]],
+ destination:['Did they move only within the same country or state union at the time?',[['yes','Yes'],['no','No, they moved abroad'],['unknown','Not sure']]],
+ migration:['Where did your Croatian ancestor settle?', [['direct-au','Directly in Australia'],['direct-nz','Directly in New Zealand'],['anz','Australia and New Zealand, one after the other'],['other','Another country was part of their migration history'],['unknown','I’m not sure']]],
  exception:['Did any of these special circumstances apply to your emigrating ancestor?',[['yes','Yes, at least one applies'],['no','None known'],['unknown','Not sure']]],
  alternative:['Does any other citizenship pathway sound relevant to you?',[['spouse','Spouse connected to a Croatian emigrant or descendant'],['ethnic','Evidence of belonging to the Croatian people'],['citizen','I am already registered as a Croatian citizen'],['no','None known'],['unknown','Not sure']]],
- evidence:['Do you have records to prove your family connection or your own emigration?',[['yes','Yes, records available'],['some','Some records are missing'],['no','Not yet']]],
- review:['Is there anything the Croatian authorities may need to review individually?',[['no','None known'],['yes','Yes, including a possible criminal record or other concern'],['unknown','Unsure / prefer not to answer']]],
+ evidence:['Do you have documents connecting you to your Croatian ancestor?', [['yes','Yes, I have all the relevant records'],['some','I have some of the records'],['no','I haven’t started collecting them'],['help','I need help finding my family records']]],
+ circumstances:['Are there any special circumstances in your family history?', [['deceased','A parent or ancestor is deceased'],['adopted','I was legally adopted'],['ancestor-adopted','A parent or ancestor was legally adopted'],['unknown-parent','I don’t know one of my biological parents'],['name','Family members changed their names'],['missing','Historical records are missing'],['none','None of these apply'],['private','I prefer to discuss this privately']]],
+ review:['Are you aware of any criminal convictions, proceedings or other legal issues that may require individual review?', [['no','No'],['yes','Yes'],['unknown','I’m unsure or prefer to discuss privately']]],
  married:['Have you married or changed your name?',[['yes','Yes'],['no','No'],['unknown','Not sure']]],
  licenceMatch:['Is your driver’s licence issued in your current state or territory?',[['yes','Yes'],['no','No, issued elsewhere'],['none','I have no driver’s licence'],['unknown','Not sure']]],
  proofConfirmed:['Has your consulate confirmed your proof of current residence is acceptable?',[['yes','Yes'],['no','Not yet'],['unknown','Unsure']]]
@@ -64,6 +66,7 @@ const HELP={
   examples:['A move from Split to Sydney while Croatia was part of Yugoslavia is a move abroad, so choose No.','A move from Croatia to another Yugoslav republic while both were in Yugoslavia is not the same as emigration abroad. If the family later emigrated internationally, seek individual review of that history.'],
   source:['Official law: Article 11 amendment',SOURCE.law]
  },
+ migration:{hint:'Our standard preparation service focuses on families who settled directly in Australia or New Zealand. A migration history involving other countries may need a separate assessment; this is not a citizenship exclusion.',examples:['A Croatian ancestor who settled first in New Zealand and later moved to Australia may need records from both countries. Choose the Australia and New Zealand option.','If the first permanent settlement was elsewhere, choose Another country.']},
  exception:{
   hint:'This is about unusual legal circumstances affecting the person who emigrated, not whether you have an Australian or New Zealand passport.',
   conditions:['They formally gave up Croatian citizenship (renounced it).','Their move was specifically made under an international agreement between countries, rather than an ordinary migration.','They left Croatia without having had the relevant historical Croatian republican citizenship or recognised local right of domicile there.'],
@@ -78,6 +81,7 @@ const HELP={
   hint:'You may need birth, marriage, name-change, citizenship and migration records. Missing documents do not automatically mean you are ineligible.',
   examples:['For a grandfather-based application, you might need your birth certificate naming your parent, your parent’s birth certificate naming your grandfather, and records identifying your grandfather and his move abroad.','If applying through a citizen parent, check their citizenship at your birth. If you emigrated yourself, check records of your own citizenship or affiliation and emigration.']
  },
+ circumstances:{hint:'Select all that apply. You can skip private details. A deceased ancestor does not automatically prevent you from applying; adoption or uncertain parentage may need specialist assessment.',examples:['A parent’s death may mean you need to obtain records yourself.','Croatian citizenship through legally adoptive or biological family connections can depend on individual circumstances. Seek confirmation before assuming which route applies.'],source:['Croatian Ministry of the Interior: citizenship by origin and adoption','https://mup.gov.hr/pristup-informacijama-16/najcesca-pitanja-219/drzavljanstvo-281594/na-koji-nacin-moze-steci-hrvatsko-drzavljanstvo-dijete-ciji-su-jedan-ili-oba-roditelja-hrvatski-drzavljani-u-trenutku-njegovog-rodjenja/281906']},
  review:{
   hint:'This concerns possible issues with criminal history, outstanding public dues or security requirements. Do not enter details here.',
   examples:['A criminal record does not automatically mean that every applicant is ineligible. The authorities assess the individual circumstances.','Select Unsure / prefer not to answer if you do not know or do not wish to disclose anything. Your answer stays in memory only.'],
@@ -106,10 +110,12 @@ function next(k,a){
  case 'when':return 'place';
  case 'place':return 'permanent';
  case 'permanent':return 'destination';
- case 'destination':return 'exception';
+ case 'destination':return a.destination==='no'?'migration':'exception';
+ case 'migration':return 'exception';
  case 'exception':return 'alternative';
  case 'alternative':return 'evidence';
- case 'evidence':return 'review';
+ case 'evidence':return 'circumstances';
+ case 'circumstances':return 'review';
  case 'review':return 'married';
  case 'married':return a.country==='au'?'licenceMatch':null;
  case 'licenceMatch':return 'proofConfirmed';
@@ -119,14 +125,19 @@ function next(k,a){
 // Group by related subject while preserving the original adaptive branching and legal assessment.
 const SCREEN_GROUPS=[
  {title:'Your starting point',keys:['country','ancestor','parent']},
- {title:'Your ancestor’s emigration',keys:['relationship','when','place','permanent','destination']},
- {title:'Evidence and individual circumstances',keys:['exception','alternative','evidence','review','married']},
+ {title:'Your ancestor’s emigration',keys:['relationship','when','place','permanent','destination','migration']},
+ {title:'Evidence and individual circumstances',keys:['exception','alternative','evidence','circumstances','review','married']},
  {title:'Before you book an appointment',keys:['licenceMatch','proofConfirmed']}
 ];
 function screeningPath(a){const result=[];let k='country';while(k&&Q[k]&&!result.includes(k)){result.push(k);k=next(k,a)}return result}
 function screeningGroups(a){const path=screeningPath(a);return SCREEN_GROUPS.map((g,i)=>({index:i,title:g.title,keys:g.keys.filter(k=>path.includes(k))})).filter(g=>g.keys.length)}
 function pruneScreenAnswers(a){const keys=new Set(screeningPath(a));return Object.fromEntries(Object.entries(a).filter(([k])=>keys.has(k)))}
 // This is an educational, answer-based assessment, not a probability or a legal decision.
+function serviceFit(a){
+ const flags=Array.isArray(a.circumstances)?a.circumstances:[];
+ return {scope:a.country==='other'||['anz','other','unknown'].includes(a.migration)?'individual':'standard',familyReview:flags.some(x=>['adopted','ancestor-adopted','unknown-parent','private'].includes(x)),deceased:flags.includes('deceased'),names:flags.includes('name'),missing:flags.includes('missing')};
+}
+function questionFor(key,a){const q=Q[key];if(key==='evidence'){const r={parent:'parent',grandparent:'grandparent',great:'great-grandparent',earlier:'ancestor'}[a.relationship];return [a.parent==='yes'?'Do you have documents connecting you to your Croatian parent?':a.relationship==='self'?'Do you have records of your own emigration and citizenship?':r?'Do you have documents connecting you to your Croatian '+r+'?':q[0],q[1]]}return q}
 function assess(a){
  const reasons=[];
  const add=(state,label,text,action,href)=>reasons.push({state,label,text,action,href});
@@ -200,7 +211,7 @@ function assess(a){
   addStep('Resolve the reasons above','Use the linked resources for each outstanding fact or barrier. Check possible exceptions or a different family connection before ordering certificates.','pathways.html','Explore other pathways');
   addStep('Confirm before spending','Ask the competent Croatian authority or an independent qualified legal professional about your specific circumstances.','appointments.html','Find your consulate');
  }
- return {status,verdict,route,title,explanation,issues,unknown,other,strengths,reasons,readiness,nextSteps,canPrepare:verdict==='promising'||verdict==='evidence'};
+ return {service:serviceFit(a),status,verdict,route,title,explanation,issues,unknown,other,strengths,reasons,readiness,nextSteps,canPrepare:verdict==='promising'||verdict==='evidence'};
 }
 const registry={
  WA:{name:'Western Australia',price:60,url:'https://www.wa.gov.au/service/justice/civil-law/birth-registration-and-certificates'},
@@ -218,7 +229,7 @@ const registry={
 const currencyOf=x=>x==='NZ'||x==='CUSTOM_NZ'?'NZD':'AUD';
 const num=x=>Math.max(0,Math.min(100000,Number(x)||0));
 function totals(rows){let total={AUD:0,NZD:0},count={AUD:0,NZD:0};rows.forEach(r=>{let c=currencyOf(r.issuer),v=num(r.price)+num(r.apostille)+num(r.translate);total[c]+=v*num(r.qty);count[c]+=num(r.qty)});return {total,count}}
-if(typeof module!=='undefined')module.exports={Q,HELP,next,assess,registry,totals,currencyOf,screeningPath,screeningGroups,pruneScreenAnswers};
+if(typeof module!=='undefined')module.exports={Q,HELP,next,assess,registry,totals,currencyOf,screeningPath,screeningGroups,pruneScreenAnswers,serviceFit,questionFor};
 if(typeof document!=='undefined'){
 const by=id=>document.getElementById(id);
 const make=(t,txt,cls)=>{let n=document.createElement(t);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
@@ -229,22 +240,25 @@ const form=by('screenForm'), result=by('screenResult');
 const validation=make('p','','screen-validation');validation.id='screenValidation';validation.setAttribute('role','alert');by('screenQuestion').after(validation);
 form.addEventListener('invalid',e=>{if(validation.textContent)return;const question=e.target.closest('fieldset')?.querySelector('legend')?.textContent;validation.textContent=question?'Please choose an answer: '+question+' If you are unsure, choose Not sure when available.':'Please answer the highlighted question.'},true);
 form.addEventListener('change',()=>{validation.textContent=''});
+const embedded=new URLSearchParams(location.search).get('embed')==='1';
+if(embedded)document.documentElement.classList.add('assessment-embedded');
 function show(){
- const groups=screeningGroups(answers),g=groups[Math.min(pos,groups.length-1)],box=by('screenQuestion');
- validation.textContent='';pos=Math.min(pos,groups.length-1);const count=pos===0&&!answers.parent?'':' of '+groups.length;by('screenStep').textContent='Step '+(pos+1)+count+' · '+g.title;by('screenProgress').style.width=Math.round(pos/groups.length*100)+'%';by('screenProgress').parentElement.setAttribute('aria-label','Screening step '+(pos+1)+count);
- let title=make('h2',g.title,'question-title');title.tabIndex=-1;box.replaceChildren(title);
- const grid=make('div',undefined,'screening-group');
- for(const k of g.keys){let q=Q[k],fieldset=make('fieldset'),legend=make('legend',q[0]);fieldset.append(legend);
- const help=HELP[k];if(help){
-  const hint=make('p',help.hint,'screen-hint');hint.id='screen-hint-'+k;fieldset.append(hint);fieldset.setAttribute('aria-describedby',hint.id);
+ const path=screeningPath(answers);pos=Math.min(pos,path.length-1);const k=path[pos],q=questionFor(k,answers),group=screeningGroups(answers).find(g=>g.keys.includes(k)),box=by('screenQuestion');
+ validation.textContent='';const total=answers.parent?path.length:null;
+ by('screenStep').textContent='Question '+(pos+1)+(total?' of '+total:'');by('screenProgress').style.width=Math.max(5,Math.round((pos+1)/path.length*100))+'%';by('screenProgress').parentElement.setAttribute('aria-label','Question '+(pos+1)+(total?' of '+total:''));
+ const phase=by('screenPhase');if(phase)phase.textContent=group?.title||'Eligibility assessment';
+ const fieldset=make('fieldset',undefined,'single-question');const legend=make('legend');const title=make('h2',q[0],'question-title');title.tabIndex=-1;legend.append(title);fieldset.append(legend);
+ const help=HELP[k];if(help){const hint=make('p',help.hint,'screen-hint');hint.id='screen-hint-'+k;fieldset.append(hint);fieldset.setAttribute('aria-describedby',hint.id);
   if(help.conditions){const list=make('ul',undefined,'screen-conditions');list.id='screen-conditions-'+k;help.conditions.forEach(item=>list.append(make('li',item)));fieldset.append(list);fieldset.setAttribute('aria-describedby',hint.id+' '+list.id)}
-  const detail=make('details',undefined,'screen-help');const summary=make('summary');const icon=make('span','i','screen-help-icon');icon.setAttribute('aria-hidden','true');summary.append(icon,make('span','Examples and explanation'),make('span','⌄','screen-help-chevron'));summary.lastChild.setAttribute('aria-hidden','true');detail.append(summary);
-  const body=make('div',undefined,'screen-help-body');help.examples.forEach(t=>body.append(make('p',t)));if(help.source)body.append(anchor(help.source[0],help.source[1]));detail.append(body);fieldset.append(detail);
  }
- let opts=make('div',undefined,'options');q[1].forEach(([v,label])=>{let l=make('label',undefined,'option'),i=make('input');i.type='radio';i.name=k;i.value=v;i.required=true;i.checked=answers[k]===v;l.append(i,make('span',label));opts.append(l)});fieldset.append(opts);grid.append(fieldset)}
- box.append(grid);by('screenBack').disabled=pos===0;by('screenNext').textContent=pos===groups.length-1?'View screening result':'Next step →';
+ const multi=k==='circumstances',opts=make('div',undefined,'options single-options');if(multi)opts.setAttribute('aria-label','Select all that apply');
+ q[1].forEach(([v,label])=>{let l=make('label',undefined,'option'),i=make('input');i.type=multi?'checkbox':'radio';i.name=k;i.value=v;i.required=!multi;i.checked=multi?(answers[k]||[]).includes(v):answers[k]===v;const t=make('span',label,'option-label');l.append(i,t);opts.append(l);
+  if(multi)i.addEventListener('change',()=>{if(!i.checked)return;for(const item of opts.querySelectorAll('input'))if(item!==i&&(v==='none'||v==='private'||['none','private'].includes(item.value)))item.checked=false})
+ });fieldset.append(opts);
+ if(help){const detail=make('details',undefined,'screen-help');const summary=make('summary');const icon=make('span','i','screen-help-icon');icon.setAttribute('aria-hidden','true');summary.append(icon,make('span','Examples and explanation'),make('span','⌄','screen-help-chevron'));summary.lastChild.setAttribute('aria-hidden','true');detail.append(summary);const body=make('div',undefined,'screen-help-body');help.examples.forEach(t=>body.append(make('p',t)));if(help.source)body.append(anchor(help.source[0],help.source[1]));detail.append(body);fieldset.append(detail)}
+ box.replaceChildren(fieldset);by('screenBack').disabled=pos===0;by('screenNext').textContent=pos===path.length-1?'View my results →':'Continue →';
 }
-function internalLink(label,href,cls){let link=make('a',label,cls);link.href=href;return link}
+function internalLink(label,href,cls){let link=make('a',label,cls);link.href=href;if(embedded){link.target='_blank';link.rel='noopener noreferrer'}return link}
 const screenLayout=form.closest('.assessment-grid');
 function setComplete(on){screenLayout?.classList.toggle('is-complete',on);form.hidden=on;result.hidden=!on}
 function complete(){
@@ -263,33 +277,41 @@ function complete(){
   grid.append(block);
  }
  reasonSection.append(grid);result.append(reasonSection);
+ const service=make('aside',undefined,'result-service');service.append(make('h3','Your preparation plan'));
+ service.append(make('p',a.service.scope==='individual'?'Your migration history or residence is outside our usual direct Australia/New Zealand preparation scope. A separate assessment may be appropriate; this is not a citizenship refusal.':'Our standard service focuses on Australian and New Zealand families with straightforward migration histories.'));
+ if(a.service.familyReview)service.append(make('p','Adoption, uncertain parentage or another private family circumstance may require individual guidance. Do not assume that the family relationship is disqualifying.'));
+ if(a.service.deceased)service.append(make('p','A deceased parent or ancestor may mean you need to request their records or provide relevant death certificates.'));
+ if(a.service.names||a.service.missing)service.append(make('p','Collect historical records and any relevant evidence of name changes before paying for translations.'));
+ result.append(service);
+
  if(a.readiness.length){const warning=make('aside',undefined,'result-readiness');warning.append(make('h3','Appointment readiness (separate from eligibility)'));a.readiness.forEach(x=>warning.append(make('p',x)));warning.append(internalLink('Check consular rules →','avoid-citizenship-mistakes.html'));result.append(warning)}
  const nextSection=make('section',undefined,'result-section');nextSection.append(make('h3','What to do next','result-section-title'));const next=make('ol',undefined,'result-next');
  a.nextSteps.forEach((item,index)=>{const row=make('li');row.append(make('span',String(index+1),'result-step-number'));const copy=make('div');copy.append(make('strong',item.title),make('p',item.text),internalLink(item.label+' →',item.href));row.append(copy);next.append(row)});nextSection.append(next);result.append(nextSection);
- const goChecklist=()=>{let route=a.route==='citizen'?'uncertain':a.route==='descent'?(a.canPrepare?'descent':'uncertain'):a.route,depth={self:0,parent:1,grandparent:2,great:3,earlier:4,unknown:2}[answers.relationship]??2;try{sessionStorage.setItem('croatia-au-nz-prep-handoff',JSON.stringify({country:answers.country,route,depth,marriage:answers.married||'unknown',licenceMatch:answers.licenceMatch,proofConfirmed:answers.proofConfirmed,screened:true}))}catch{}location.href='journey.html#profile'};
- const options=make('section',undefined,'result-section result-options');options.append(make('h3',a.canPrepare?'Choose how you want to prepare':'Explore free preparation resources','result-section-title'));
+ const goChecklist=()=>{if(embedded){window.open('journey.html#profile','_blank','noopener');return}let route=a.route==='citizen'?'uncertain':a.route==='descent'?(a.canPrepare?'descent':'uncertain'):a.route,depth={self:0,parent:1,grandparent:2,great:3,earlier:4,unknown:2}[answers.relationship]??2;try{sessionStorage.setItem('croatia-au-nz-prep-handoff',JSON.stringify({country:answers.country,route,depth,marriage:answers.married||'unknown',licenceMatch:answers.licenceMatch,proofConfirmed:answers.proofConfirmed,screened:true}))}catch{}location.href='journey.html#profile'};
+ const standardOffer=a.canPrepare&&a.service.scope==='standard';const options=make('section',undefined,'result-section result-options');options.append(make('h3',standardOffer?'Choose how you want to prepare':'Explore free preparation resources','result-section-title'));
  const tiers=make('div',undefined,'result-tier-grid');
  const card=(name,price,body,cta,href,featured=false)=>{const node=make('article',undefined,'result-tier'+(featured?' featured':''));node.append(make('h4',name),make('div',price,'result-price'),make('p',body));let action;if(href)action=internalLink(cta,href,'button '+(featured?'':'ghost'));else{action=make('button',cta,'button');action.type='button';action.onclick=goChecklist}node.append(action);tiers.append(node)};
  card('Do it yourself','Free',a.canPrepare?'Use your personalised checklist, document budget and private preparation tools at your pace.':'Research your family and verify the outstanding questions before paying for preparation.','Build my checklist',null);
- if(a.canPrepare){
+ if(standardOffer){
   card('Document audit','A$150','For assembled records: an administrative review of consistency, missing items and document readiness.','View audit preview','services.html#document-audit');
   card('Complete preparation','A$500','Help organise the file, draft the application from your facts and prepare for a final document review.','View preparation preview','services.html#complete-preparation',true);
  }else{
   card('Confirm my pathway','Official sources','Resolve the legal questions first. You can revisit preparation options after the pathway has been clarified.','Explore pathways','pathways.html');
  }
  options.append(tiers);
- if(a.canPrepare)options.append(make('p','The paid options are proposed services and are not yet accepting customers or payments. Government charges and third-party documents are separate.','result-fine'));
+ if(standardOffer)options.append(make('p','The paid options are proposed services and are not yet accepting customers or payments. Government charges and third-party documents are separate.','result-fine'));
  else options.append(make('p','We recommend resolving your eligibility questions before paying for administrative preparation.','result-fine'));
  result.append(options);
  const controls=make('div',undefined,'result-controls');const plan=make('button','Open document budget','button ghost');plan.type='button';plan.onclick=()=>{if(answers.country==='nz')by('defaultIssuer').value='NZ';else if(answers.country==='au'&&by('defaultIssuer').value==='NZ')by('defaultIssuer').value='WA';populate();location.hash='cost-planner';by('cost-planner').scrollIntoView({behavior:'instant'})};
  const edit=make('button','Edit answers','button ghost');edit.type='button';edit.onclick=()=>{setComplete(false);pos=0;show();by('screenQuestion').querySelector('h2').focus()};
  const restart=make('button','Start again','button ghost');restart.type='button';restart.onclick=()=>{answers={};history=['country'];pos=0;setComplete(false);show();by('screenQuestion').querySelector('h2').focus()};
- if(a.canPrepare)controls.append(plan);controls.append(edit,restart);result.append(controls);
- let review=make('details',undefined,'answer-review');review.append(make('summary','Review the answers used for this assessment'));for(const k of history){if(k==='review')continue;let q=Q[k];if(answers[k]){let row=make('div',undefined,'answer-review-row');row.append(make('strong',q[0]),make('span',q[1].find(x=>x[0]===answers[k])?.[1]||'Not answered'));review.append(row)}}result.append(review);
+ if(a.canPrepare&&!embedded)controls.append(plan);controls.append(edit,restart);result.append(controls);
+ let review=make('details',undefined,'answer-review');review.append(make('summary','Review the answers used for this assessment'));for(const k of history){if(k==='review'||k==='circumstances')continue;let q=Q[k];if(answers[k]){let row=make('div',undefined,'answer-review-row');row.append(make('strong',q[0]),make('span',q[1].find(x=>x[0]===answers[k])?.[1]||'Not answered'));review.append(row)}}result.append(review);
  const legal=make('p','This assessment is based on unverified answers. Only Croatia’s competent authorities decide citizenship. No screening answer is sent to us. Clicking the checklist transfers limited preparation categories, not your legal-review answer, to the browser session.','result-fine');result.append(legal,anchor('Read the official Article 11 amendment',SOURCE.law),make('span',' · '),anchor('Croatian Ministry of the Interior citizenship information',SOURCE.mup));
  result.focus();result.scrollIntoView({block:'start',behavior:'instant'});
 }
-form.addEventListener('submit',e=>{e.preventDefault();const g=screeningGroups(answers)[pos];if(!g)return;const data=new FormData(form);for(const k of g.keys){const v=data.get(k);if(!v){validation.textContent='Please answer: '+Q[k][0]+' Choose Not sure if needed.';return}answers[k]=v}answers=pruneScreenAnswers(answers);history=screeningPath(answers);const groups=screeningGroups(answers);if(pos===groups.length-1){complete();return}pos++;show();by('screenQuestion').querySelector('h2').focus()});by('screenBack').onclick=()=>{if(pos>0){pos--;show();by('screenQuestion').querySelector('h2').focus()}};
+form.addEventListener('submit',e=>{e.preventDefault();const k=screeningPath(answers)[pos];if(!k)return;const data=new FormData(form),v=k==='circumstances'?data.getAll(k):data.get(k);if(!v||(Array.isArray(v)&&!v.length)){validation.textContent='Choose an answer to continue. You can select the private or unsure option where available.';return}answers[k]=v;answers=pruneScreenAnswers(answers);history=screeningPath(answers);if(pos===history.length-1){complete();return}pos++;show();by('screenQuestion').querySelector('h2').focus({preventScroll:true});form.scrollIntoView({block:'nearest',behavior:'instant'})});by('screenBack').onclick=()=>{if(pos>0){pos--;show();by('screenQuestion').querySelector('h2').focus({preventScroll:true})}};
+if(embedded){const publishSize=()=>parent.postMessage({type:'anz-screen-size',height:Math.ceil(document.querySelector('#screening').getBoundingClientRect().height+8)},location.origin);new ResizeObserver(publishSize).observe(by('screening'));window.addEventListener('load',publishSize)}
 function rowData(name,issuer,price=null,apostille=null,qty=1){const nz=currencyOf(issuer)==='NZD';return {name,issuer,price:price??registry[issuer].price,apostille:apostille??(issuer.startsWith('CUSTOM')?0:nz?37:109),translate:0,qty,service:name==='Optional document review (proposed service)'?'audit':name==='Optional complete application preparation (proposed service)'?'complete':''}}
 function populate(){let issuer=by('defaultIssuer').value;let count={self:1,parent:2,grandparent:3,great:4,earlier:5,unknown:2}[answers.relationship]||2;rows=[rowData('Applicant birth certificate',issuer)];for(let i=1;i<count;i++){let label=['','Parent birth certificate','Grandparent birth certificate','Great-grandparent birth certificate','Earlier ancestor birth certificate'][i];let knownEmigrant=i===count-1&&['parent','grandparent','great'].includes(answers.relationship);rows.push(knownEmigrant?rowData(label+' (emigrant; confirm issuing country)',issuer==='NZ'?'CUSTOM_NZ':'CUSTOM_AU',0,0):rowData(label,issuer));if(i<count-1||!knownEmigrant)rows.push(rowData(label.replace('birth certificate','marriage / name-change record (if needed; enter actual fee)'),issuer,issuer==='NZ'?35:0,0,0))};if(answers.married==='yes')rows.push(rowData('Marriage / name-change certificate (enter actual fee)',issuer,issuer==='NZ'?35:0));rows.push(rowData('Applicant criminal record / police certificate',issuer,issuer==='NZ'?0:56));rows.push(rowData('Croatian consular fee (confirm amount)',issuer==='NZ'?'CUSTOM_NZ':'CUSTOM_AU',0,0));for(const name of ['Additional-country police check (confirm fee)', 'Croatian record retrieval / courier', 'Certified translation quote (if separate)', 'Postage / travel to appointment', 'Citizenship certificate / passport fee (confirm amount)'])rows.push(rowData(name,issuer==='NZ'?'CUSTOM_NZ':'CUSTOM_AU',0,0,0));rows.push(rowData('NZ courier (within NZ, if needed; NZ$7)','CUSTOM_NZ',7,0,0));rows.push(rowData('NZ courier (to Australia, if needed; NZ$26)','CUSTOM_NZ',26,0,0));rows.push(rowData('Optional document review (proposed service)','CUSTOM_AU',150,0,0));rows.push(rowData('Optional complete application preparation (proposed service)','CUSTOM_AU',500,0,0));renderCosts()}
 function renderCosts(){

@@ -7,12 +7,12 @@ const {Q,HELP,screeningGroups,screeningPath,pruneScreenAnswers,assess}=require('
 const {clampPage,worldPoint}=require('./guided.js');
 test('standard descendant screening fits into three question groups',()=>{
  const groups=screeningGroups({ancestor:'yes',parent:'no'});
- assert.deepEqual(groups.map(g=>g.keys.length),[3,5,5]);
- assert.equal(new Set(groups.flatMap(g=>g.keys)).size,13);
+ assert.deepEqual(groups.map(g=>g.keys.length),[3,5,6]);
+ assert.equal(new Set(groups.flatMap(g=>g.keys)).size,14);
 });
 test('parent citizenship route skips emigrant questions',()=>{
  const groups=screeningGroups({ancestor:'yes',parent:'yes'});
- assert.deepEqual(groups.map(g=>g.keys),[['country','ancestor','parent'],['evidence','review','married']]);
+ assert.deepEqual(groups.map(g=>g.keys),[['country','ancestor','parent'],['evidence','circumstances','review','married']]);
 });
 test('no known ancestor still includes alternative grounds',()=>{
  const path=screeningPath({ancestor:'no',parent:'no'});

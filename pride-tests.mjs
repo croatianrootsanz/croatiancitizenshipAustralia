@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {appointmentPlan} from './portal/core.mjs';
+const S=createRequire(import.meta.url)('./screening.js');
+const base={country:'au',ancestor:'yes',parent:'no',relationship:'grandparent',when:'before',place:'croatia',permanent:'yes',destination:'no',exception:'no',alternative:'no',evidence:'no',review:'no',married:'no'};
+test('international migration prompts separate service scope question',()=>{assert.ok(S.screeningPath(base).includes('migration'));assert.ok(!S.screeningPath({...base,destination:'yes'}).includes('migration'))});
+test('multi-country history changes preparation scope independently of legal result',()=>{const a=S.assess({...base,migration:'direct-au'}),b=S.assess({...base,migration:'other'});assert.equal(a.verdict,b.verdict);assert.equal(a.service.scope,'standard');assert.equal(b.service.scope,'individual')});
+test('adoption flags an individual family review without inventing an ineligibility barrier',()=>{const r=S.assess({...base,circumstances:['adopted','deceased']});assert.equal(r.service.familyReview,true);assert.equal(r.service.deceased,true);assert.equal(r.issues.length,0)});
+test('parent and grandparent evidence question adapts to selected relationship',()=>{assert.match(S.questionFor('evidence',{relationship:'grandparent'})[0],/grandparent/);assert.match(S.questionFor('evidence',{parent:'yes'})[0],/parent/)});
+test('planning countdown uses calendar dates, not official legal deadlines',()=>{const r=appointmentPlan('2027-07-01',['family'],'2027-01-02');assert.equal(r.days,180);assert.equal(r.tasks.find(x=>x.id==='family').done,true);assert.equal(r.tasks.find(x=>x.id==='review').days,173)});
+test('no booked appointment does not invent dates',()=>{assert.deepEqual(appointmentPlan('',[],'2027-01-02'),{days:null,tasks:[]})});
