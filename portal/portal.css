@@ -21,3 +21,35 @@
 .report-option h3,.report-option p{margin:0}
 .report-option .btn{margin-top:auto}
 @media(max-width:640px){.report-options{grid-template-columns:1fr}.report-option:first-child{grid-column:auto}.family-strip{gap:.3rem}}
+
+/* Croatian Citizenship ANZ: simple, heritage-led client overview. */
+.pride-hero{position:relative;isolation:isolate;overflow:hidden;background:#102e40;color:#fff;border-radius:18px;min-height:280px;padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.pride-hero::before{position:absolute;z-index:-2;content:"";inset:0;background:linear-gradient(90deg,#102e40f8,#102e40c4 58%,#102e4033),url("../assets/dubrovnik-960.webp") center/cover}
+.pride-hero::after{position:absolute;z-index:-1;content:"";right:4%;top:13%;width:30%;height:60%;background:url("../assets/croatia-flag.svg") center/contain no-repeat;opacity:.39;animation:pride-float 8s ease-in-out infinite}
+@keyframes pride-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(-2deg)}}
+.pride-hero h1{color:#fff;font-size:clamp(2.15rem,4vw,3.55rem);max-width:720px;line-height:1.03;letter-spacing:-.035em;margin:12px 0}
+.pride-hero .eyebrow{color:#f0cfa6}
+.pride-hero .lead{color:#e4ebed;max-width:580px}
+.pride-hero .btn.primary{background:#bd2639;color:white;box-shadow:0 7px 20px #0002;padding:14px 24px;border-radius:9px}
+.pride-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pride-action{border:1px solid var(--line);background:var(--white);border-radius:14px;display:grid;grid-template-columns:46px 1fr;gap:1px 14px;text-align:left;align-items:center;padding:18px;transition:transform .18s,border-color .18s;min-height:88px;color:var(--ink)}
+.pride-action:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pride-action-mark{grid-row:span 2;background:#ecf1ef;color:#102e40;border-radius:11px;width:46px;height:46px;display:grid;place-items:center;font-size:1.5rem}
+.pride-action strong{font-size:1.12rem;color:var(--ink)}
+.pride-action small{color:var(--muted)}
+.pride-progress-heading{display:flex;gap:12px;align-items:baseline}
+.pride-percent{font-size:3.1rem;line-height:1.2;font-weight:750;color:#ad2939;letter-spacing:-.05em}
+.appointment-pride{background:#102e40;color:#fff;border-radius:16px;padding:22px 26px;position:relative;overflow:hidden;border-top:4px solid #b01f35}
+.appointment-pride .eyebrow{color:#f0cfa6}
+.appointment-pride h2{color:#fff;font-size:clamp(1.9rem,3vw,2.6rem);margin:8px 0;line-height:1.1}
+.appointment-pride .fine{color:#e0e7ea}
+.appointment-pride .btn.ghost{background:#fff;color:#102e40;border-color:#fff}
+.milestone-list{display:grid;gap:8px;margin-top:18px}
+.milestone{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;background:#fff;color:#102e40;border:0;border-radius:9px;padding:12px 14px;width:100%}
+.milestone strong{color:#ad2939;white-space:nowrap}
+.appointment-pride details{background:#f9f7f2;color:#102e40;margin-top:14px}
+.pride-disclosure{background:var(--white);padding:14px 18px;border:1px solid var(--line);border-radius:12px}
+.pride-disclosure>summary{font-size:1.05rem;padding:6px;font-weight:750}
+.eligibility-frame{width:100%;height:800px;border:0;display:block;min-width:0;border-radius:16px;background:transparent;transition:height .2s ease}
+@media(max-width:500px){.pride-hero{min-height:230px}.pride-hero::after{opacity:.22}.pride-actions{grid-template-columns:1fr}.pride-action{min-height:73px}.appointment-pride{padding:19px}.milestone{font-size:.88rem}.pride-disclosure{padding:10px}.eligibility-frame{min-width:0}}
+@media(prefers-reduced-motion:reduce){.pride-hero::after{animation:none}.pride-action,.eligibility-frame{transition:none}.pride-action:hover{transform:none}}

@@ -59,3 +59,24 @@ export function packText(c,docs,findings=[]){
 }
 export function makeReference(){return 'ANZ-'+crypto.randomUUID().slice(0,8).toUpperCase()}
 export const emptyState=()=>({completed:[],generation:2,married:'unknown',appointment:'',citizenships:[],birthCountry:'',jurisdiction:'',residenceRegion:'',licenceRegion:'',bookedOffice:'',residenceConfirmed:'unknown',checklist:{},family:[],notes:'',motivation:''});
+
+// Illustrative buffers, not processing-time promises or legal deadlines.
+export const prepMilestones=[
+ ['eligibility','Confirm your pathway',120],
+ ['family','Connect your family records',100],
+ ['checklist','Order historical and civil records',90],
+ ['uploads','Collect your documents',60],
+ ['consistency','Resolve document discrepancies',45],
+ ['police','Confirm police-check timing with the consulate',35],
+ ['authentication','Arrange required apostilles and translations',21],
+ ['application','Prepare the unsigned application',14],
+ ['review','Allow time for the final human review',7]
+];
+export function appointmentPlan(appointment,completed=[],today=new Date().toISOString().slice(0,10)){
+ if(!validDate(appointment)||!validDate(today))return {days:null,tasks:[]};
+ const days=Math.round((Date.parse(appointment)-Date.parse(today))/86400000),done=new Set(completed);
+ return {days,tasks:prepMilestones.map(([id,label,buffer])=>{
+  const target=new Date(Date.parse(appointment)-buffer*86400000).toISOString().slice(0,10);
+  return {id,label,target,days:days-buffer,done:done.has(id)}
+ })};
+}
