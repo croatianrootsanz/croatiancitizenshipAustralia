@@ -1,12 +1,12 @@
 import {policeCountries,ageThreshold,makeFilledPDF,TEMPLATE_HASH} from './preparation-core.mjs';
 import {extractDocument,fieldLabels,makeEvidenceChain,canonicalDate,compareEvidence} from './intelligence.mjs?v=ocr20270102';
-import {renderReport,loadReportAssets} from './portal/pdf-report.mjs?v=20270101-report7';
+import {renderReport,loadReportAssets} from './portal/pdf-report.mjs?v=ocr20270102';
 import {scanFile,DEFAULT_OCR_LANGUAGE,OCR_LANGUAGES} from './scan-reader.mjs?v=ocr20270102';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{let n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 let records=[],tasks=[],count=0,epoch=0,reading=false,activeId=0,previewEpoch=0,draftBytes=null,recordPager=null,auditPager=null;
 const generationName=n=>['Applicant','Parent','Grandparent','Great-grandparent'][n]||'Ancestor generation '+n;
 const blank=(g,type='birth')=>({id:++count,generation:g,type,label:type==='birth'?generationName(g)+' birth certificate':'Supporting record',parentRole:'unspecified',data:{},confirmed:{},suggestions:{},note:'',raw:'',pages:[],page:1,zoom:100,showOriginal:false,classification:{type:'unknown',country:'Unconfirmed'},settings:{language:DEFAULT_OCR_LANGUAGE,rotation:0,contrast:'auto',layout:'6',crop:0,forceOCR:false,adaptive:true}});
-const typeOptions=[['birth','Birth certificate'],['marriage','Marriage certificate'],['name-change','Name change'],['migration','Migration / naturalisation record'],['death','Death certificate'],['citizenship','Citizenship certificate / domovnica'],['passport','Passport (do not record ID numbers)'],['translation','Certified translation'],['apostille','Apostille'],['support','Other supporting record']];
+const typeOptions=[['birth','Birth certificate'],['marriage','Marriage certificate'],['name-change','Name change'],['migration','Migration / naturalisation record'],['death','Death certificate'],['police','Police certificate / criminal record check'],['citizenship','Citizenship certificate / domovnica'],['passport','Passport (do not record ID numbers)'],['translation','Certified translation'],['apostille','Apostille'],['support','Other supporting record']];
 const standard=['name','given','surname','maiden','date','place','motherName','motherGiven','motherSurname','motherDate','motherPlace','fatherName','fatherGiven','fatherSurname','fatherDate','fatherPlace','parentName','parentDate','parentPlace','issue','authority','country','apostille'];
 function reset(){auditPager?.destroy();auditPager=null;$('batchStatus').textContent='';records=[blank(0),blank(1),blank(2)];tasks=[];activeId=records[0].id;renderRecords();$('auditResult').replaceChildren();$('policeTasks').replaceChildren()}
 function button(text,fn,cls='button ghost small'){let b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
