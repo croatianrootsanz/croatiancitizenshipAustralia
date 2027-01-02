@@ -1,7 +1,7 @@
 // Browser-only image/PDF reader. It never sends document bytes over the network.
 const base=new URL('.',import.meta.url);
 import {extractDocument,fold,croatianBirthCells,focusedCellCandidate} from './intelligence.mjs?v=ocr20270102';
-import {assessPass,looksCroatian,planFallbacks,selectBestPass,combineReview} from './ocr-adaptive.mjs?v=ocr20270102';
+import {assessPass,looksCroatian,planFallbacks,selectBestPass,combineReview} from './ocr-adaptive.mjs?v=prelaunch1';
 export const DEFAULT_OCR_LANGUAGE='auto';
 export const OCR_LANGUAGES=[
  [DEFAULT_OCR_LANGUAGE,'Automatic · English, Māori and Croatian'],
@@ -107,13 +107,15 @@ export async function scanFile(file,settings={},progress=()=>{}){
   let best=selectBestPass(attempts);
   // Determine jurisdiction from actual headings as well as the explicitly selected certificate country.
   const probe=best.lines;
+  const preferMaori=language==='auto'&&(settings.countryHint==='New Zealand'||(settings.countryHint!=='Croatia'&&looksBilingualNZ(probe)));
   const alternatives=planFallbacks(first,best.assessment,{countryHint:settings.countryHint,language,auto:automatic,nz:looksBilingualNZ(probe),croatian:looksCroatian(probe),rotation:first.rotation,crop:first.crop});
   for(const config of alternatives){
    progress('Page '+page+' · alternative local reading ('+config.language+', layout '+config.layout+')');
    try{attempts.push(await pass(source,page,config));}catch{progress('Alternative reading could not finish; retained original suggestions.');}
-   best=selectBestPass(attempts);
+   best=selectBestPass(attempts,{preferMaori});
    if(!best.assessment.needsRetry&&attempts.length>=2)break;
   }
+  best=selectBestPass(attempts,{preferMaori});
   // Preserve page coordinates from the winning render. Other candidates are explicitly alternatives.
   const selected=attempts.find(p=>p.lines===best.lines)||best;
   let display=selected.embedded?null:preprocess(source,selected.settings);

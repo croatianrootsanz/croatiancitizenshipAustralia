@@ -84,3 +84,13 @@ test('oversized single-page PDFs use locally rasterised review derivative under 
  const parts=await preparePDFParts(origin,PDF,{rasterise:async(f,index)=>{assert.equal(f,origin);assert.equal(index,1);called++;return new File([new Uint8Array(1_900_000)],'derivative.pdf',{type:'application/pdf'})}});
  assert.equal(called,1);assert.equal(parts[0].rasterised,true);assert.equal(parts[0].file.size,1_900_000);assert.equal(origin.size,2_100_000);
 });
+
+test('NZ automatic pass prefers comparable Māori-first labelled evidence over English macron loss',async()=>{
+ const {selectBestPass}=await import('./ocr-adaptive.mjs');
+ const lines=(name,surname,place)=>[{text:'New Zealand Birth Certificate'},{text:'Given names: '+name},{text:'Surname: '+surname},{text:'Place of birth: '+place}];
+ const first={lines:lines('Maia','Rawiri','Otautahi'),settings:{language:'eng+hrv'}},second={lines:lines('Māia','Rāwiri','Ōtautahi'),settings:{language:'mri+eng'}};
+ const selected=selectBestPass([first,second],{preferMaori:true});
+ assert.equal(selected.settings.language,'mri+eng');
+ const weak={lines:[{text:'New Zealand Birth Certificate'},{text:'Given names: Māia'}],settings:{language:'mri+eng'}};
+ assert.equal(selectBestPass([first,weak],{preferMaori:true}).settings.language,'eng+hrv');
+});

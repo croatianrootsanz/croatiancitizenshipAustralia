@@ -46,13 +46,23 @@ export function planFallbacks(first,assessment,{countryHint='auto',language='aut
  return result.slice(0,assessment.lines<5?4:3);
 }
 const keyValue=(k,v)=>dates.has(k)?canonicalDate(v)||String(v).trim():String(v).normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en');
-export function selectBestPass(passes){
+export function selectBestPass(passes,{preferMaori=false}={}){
  if(!passes.length)throw Error('No successful reading.');
  const evaluated=passes.map(p=>({...p,extraction:p.extraction||extractDocument(p.lines),assessment:p.assessment||assessPass(p.lines,p.extraction)}));
  // Score is a coverage / plausibility heuristic, not accuracy or identity verification.
  // Use whole passes rather than mixing coordinate systems and conflicting values.
  const agreement=p=>Object.entries(p.extraction.fields).reduce((s,[key,b])=>s+b.filter(c=>usable(key,c)&&evaluated.some(q=>q!==p&&q.extraction.fields[key]?.some(other=>usable(key,other)&&keyValue(key,other.value)===keyValue(key,c.value)))).length*.75,0);
- return [...evaluated].sort((a,b)=>(b.assessment.score+agreement(b))-(a.assessment.score+agreement(a)))[0];
+ const ranked=[...evaluated].sort((a,b)=>(b.assessment.score+agreement(b))-(a.assessment.score+agreement(a)));
+ const best=ranked[0];
+ if(preferMaori&&!best.embedded){
+  // On bilingual NZ records a high-confidence English pass often drops meaningful
+  // macrons. Prefer the Māori-first pass when it has comparable labelled identity
+  // coverage, never invent accents and retain divergent readings as alternatives.
+  const identityCoverage=p=>[...identity].filter(k=>hasField(p.extraction.fields,k)).length;
+  const localized=ranked.find(p=>p.settings?.language?.startsWith('mri')&&p.assessment.type!=='unknown'&&p.assessment.type===best.assessment.type&&identityCoverage(p)>=identityCoverage(best)&&p.assessment.usable>=best.assessment.usable-1&&p.assessment.score>=best.assessment.score*.80);
+  if(localized)return localized;
+ }
+ return best;
 }
 export function combineReview(selectedLines,pagePasses){
  const result=extractDocument(selectedLines);

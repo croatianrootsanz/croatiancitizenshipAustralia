@@ -1,7 +1,7 @@
 import {policeCountries,ageThreshold,makeFilledPDF,TEMPLATE_HASH} from './preparation-core.mjs';
 import {extractDocument,fieldLabels,makeEvidenceChain,canonicalDate,compareEvidence} from './intelligence.mjs?v=ocr20270102';
 import {renderReport,loadReportAssets} from './portal/pdf-report.mjs?v=ocr20270102';
-import {scanFile,DEFAULT_OCR_LANGUAGE,OCR_LANGUAGES} from './scan-reader.mjs?v=ocr20270102';
+import {scanFile,DEFAULT_OCR_LANGUAGE,OCR_LANGUAGES} from './scan-reader.mjs?v=prelaunch1';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{let n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 let records=[],tasks=[],count=0,epoch=0,reading=false,activeId=0,previewEpoch=0,draftBytes=null,recordPager=null,auditPager=null;
 const generationName=n=>['Applicant','Parent','Grandparent','Great-grandparent'][n]||'Ancestor generation '+n;
