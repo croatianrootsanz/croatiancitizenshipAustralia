@@ -251,12 +251,14 @@ function show(){
  const help=HELP[k];if(help){const hint=make('p',help.hint,'screen-hint');hint.id='screen-hint-'+k;fieldset.append(hint);fieldset.setAttribute('aria-describedby',hint.id);
   if(help.conditions){const list=make('ul',undefined,'screen-conditions');list.id='screen-conditions-'+k;help.conditions.forEach(item=>list.append(make('li',item)));fieldset.append(list);fieldset.setAttribute('aria-describedby',hint.id+' '+list.id)}
  }
+ const visual=make('figure',undefined,'question-visual');visual.setAttribute('aria-hidden','true');const visualAPI=window.ANZQuestionVisuals;
+ const updateVisual=(selection)=>visualAPI?.render(visual,visualAPI.visualFor(k,answers,selection));
  const multi=k==='circumstances',opts=make('div',undefined,'options single-options');if(multi)opts.setAttribute('aria-label','Select all that apply');
- q[1].forEach(([v,label])=>{let l=make('label',undefined,'option'),i=make('input');i.type=multi?'checkbox':'radio';i.name=k;i.value=v;i.required=!multi;i.checked=multi?(answers[k]||[]).includes(v):answers[k]===v;const t=make('span',label,'option-label');l.append(i,t);opts.append(l);
+ q[1].forEach(([v,label])=>{let l=make('label',undefined,'option'),i=make('input');i.type=multi?'checkbox':'radio';i.name=k;i.value=v;i.required=!multi;i.checked=multi?(answers[k]||[]).includes(v):answers[k]===v;const t=make('span',label,'option-label');l.append(i,t);opts.append(l);if(!multi)i.addEventListener('change',()=>{if(i.checked)updateVisual(v)});
   if(multi)i.addEventListener('change',()=>{if(!i.checked)return;for(const item of opts.querySelectorAll('input'))if(item!==i&&(v==='none'||v==='private'||['none','private'].includes(item.value)))item.checked=false})
  });fieldset.append(opts);
  if(help){const detail=make('details',undefined,'screen-help');const summary=make('summary');const icon=make('span','i','screen-help-icon');icon.setAttribute('aria-hidden','true');summary.append(icon,make('span','Examples and explanation'),make('span','⌄','screen-help-chevron'));summary.lastChild.setAttribute('aria-hidden','true');detail.append(summary);const body=make('div',undefined,'screen-help-body');help.examples.forEach(t=>body.append(make('p',t)));if(help.source)body.append(anchor(help.source[0],help.source[1]));detail.append(body);fieldset.append(detail)}
- box.replaceChildren(fieldset);by('screenBack').disabled=pos===0;by('screenNext').textContent=pos===path.length-1?'View my results →':'Continue →';
+ if(visualAPI){const layout=make('div',undefined,'visual-question-layout');layout.append(fieldset,visual);box.replaceChildren(layout);updateVisual()}else box.replaceChildren(fieldset);by('screenBack').disabled=pos===0;by('screenNext').textContent=pos===path.length-1?'View my results →':'Continue →';
 }
 function internalLink(label,href,cls){let link=make('a',label,cls);link.href=href;if(embedded){link.target='_blank';link.rel='noopener noreferrer'}return link}
 const screenLayout=form.closest('.assessment-grid');
