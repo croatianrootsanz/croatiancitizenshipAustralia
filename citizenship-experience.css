@@ -133,3 +133,31 @@
  .single-question:has(input[name="relationship"]) .single-options{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .single-question:has(input[name="relationship"]) .option{min-height:58px;padding:10px 12px;font-size:.95rem}
 }
+
+/* Results-to-service selection: the next decision is visible and price-led. */
+.service-result{background:var(--cream);border:1px solid var(--line);border-radius:15px;padding:clamp(16px,3vw,28px)}
+.service-result .result-section-title{font-size:clamp(1.5rem,2.7vw,2.2rem);line-height:1.15;margin:0 0 10px;color:var(--ink)}
+.service-intro{max-width:760px;color:var(--muted);line-height:1.6;margin:0 0 18px}
+.service-result .result-tier{padding:20px;gap:9px}
+.service-result .result-price{font-size:2.5rem;font-weight:700;letter-spacing:-.05em;color:var(--accent)}
+.service-result .result-tier h4{font-size:1.12rem;min-height:2.6em}
+.service-feature-list{margin:0 0 12px;padding-left:18px;color:var(--ink);font-size:.83rem;line-height:1.5}
+.service-feature-list li{margin-bottom:7px}
+.service-secondary-link{display:inline-block;margin-top:3px;font-size:.86rem;font-weight:700}
+.service-order{margin:24px 0 38px;background:var(--white);padding:clamp(22px,4vw,40px);border-radius:16px;border:1px solid var(--line);box-shadow:0 12px 38px #102e4014;scroll-margin-top:24px}
+.service-order[hidden]{display:none}
+.order-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.order-includes h2{font-size:clamp(1.8rem,3vw,2.8rem);line-height:1.1;margin:9px 0 15px}
+.order-includes h3,.order-summary h3{margin:20px 0 8px}
+.order-includes p,.order-list{line-height:1.6}
+.order-list{list-style:none;padding:0;margin:12px 0 20px}
+.order-list li{position:relative;padding:10px 0 10px 30px;border-bottom:1px solid var(--line)}
+.order-list li::before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:800}
+.order-summary{background:var(--cream);border:1px solid var(--line);border-top:4px solid #b01f35;border-radius:12px;padding:22px}
+.order-summary h3{margin-top:0;font-size:1.12rem}
+.order-price{font:700 clamp(2.5rem,5vw,4rem)/1 Georgia,serif;color:var(--accent);margin:14px 0}
+.order-fine,.order-excluded{font-size:.86rem;color:var(--muted)}
+.order-status{border:1px solid var(--line);background:var(--white);border-radius:8px;padding:12px;font-size:.86rem;font-weight:650;line-height:1.5}
+.order-summary .button{display:block;text-align:center;margin:14px 0 10px;white-space:normal}
+.order-compare{display:block;font-size:.85rem;line-height:1.4;margin:10px 0}
+@media(max-width:680px){.order-grid{grid-template-columns:1fr}.service-result .result-tier h4{min-height:0}.service-order{padding:18px}.service-result .result-tier{padding:16px}}
