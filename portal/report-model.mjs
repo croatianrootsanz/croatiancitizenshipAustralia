@@ -1,5 +1,6 @@
 import {requiredDocs,progress,statusLabel,DOC_TYPES,STAGES} from './core.mjs';
 import {timingWarnings,authInventory,packageOffers} from './review-core.mjs';
+import {confirmedFieldGaps} from './family-review.mjs?v=ocr20270102';
 import {appointmentRisk} from './appointment-review.mjs';
 
 export const reportKinds={full:'Application preparation dossier',family:'Direct-line family tree',audit:'Document audit report',checklist:'Personalised preparation checklist',motivation:'Biography and motivation worksheet'};
@@ -23,10 +24,11 @@ export function buildReport(c,documents,findings=[],kind='full',{includeMotivati
    const recorded=s.checklist?.[r.id]===true;
    return row(r.label,matching.length?matching.length+' listed record'+(matching.length===1?'':'s'):'No matching record listed',recorded?'Applicant marked prepared':'To confirm',matching.length?'Record presence is not proof of compliance.':'Check the applicable requirement with your office.');
  });
- const inventory=docs.map(d=>row(safe(d.label,'Untitled document'),fmt([DOC_TYPES.find(([id])=>d.doc_type===id)?.[1],relationLabel(d.generation),d.issue_date?'Issued '+d.issue_date:'Issue date not entered']),statusLabel(d.review_status),safe(d.review_note,'')));
+ const inventory=docs.map(d=>row(safe(d.label,'Untitled document'),fmt([DOC_TYPES.find(([id])=>d.doc_type===id)?.[1],relationLabel(d.generation),d.issue_date?'Issued '+d.issue_date:'Issue date not entered']),statusLabel(d.review_status),fmt([safe(d.review_note,''),confirmedFieldGaps(d).length?'Review fields missing: '+confirmedFieldGaps(d).join(', '):''])));
  const issues=findings.filter(f=>f.state!=='match').map(f=>row(safe(f.title,'Evidence check'),safe(f.field,'Family link'),f.state==='missing'?'Missing evidence':'Needs review',fmt([safe(f.message,''),f.left?'Record A: '+f.left:'',f.right?'Record B: '+f.right:''])));
  const timing=timingWarnings(docs,s.appointment,c.country,today).map(w=>row(safe(w.doc.label,'Document'),w.label,'Check timing',w.limit?'Planning threshold '+w.limit:'Confirm issue date and official requirements.'));
  const auth=authInventory(docs).map(a=>row(safe(a.doc.label,'Document'),'Apostille: '+a.apostille.replaceAll('_',' ')+' · Translation: '+a.translation.replaceAll('_',' '),'Confirm requirements',a.linkedApostilles+' associated apostille(s); '+a.linkedTranslations+' associated translation(s).'));
+ const gaps=docs.flatMap(d=>confirmedFieldGaps(d).map(field=>row(safe(d.label,'Document'),field,'Unconfirmed / missing','Only a review reminder; some record types may not contain the field.')));
  const risk=appointmentRisk(c.country,s);
  const service=packageOffers.find(x=>x.id===c.package);
  const summary=section('Application overview','A snapshot of your recorded preparation, not a citizenship determination.',[
@@ -35,12 +37,13 @@ export function buildReport(c,documents,findings=[],kind='full',{includeMotivati
   block('Service',service?service.label+' · Proposed fee A$'+service.amount:'Not selected'),
   block('Next recommended action',p.next?.[1]||'Confirm the official submission requirements.'),
   block('Human review',statusLabel(c.review_status)),block('Application status',statusLabel(c.status)),
-  block('Documents listed',String(docs.length)),block('Review items flagged',String(issues.length+timing.length)),
+  block('Documents listed',String(docs.length)),block('Review items flagged',String(issues.length+timing.length+gaps.length)),
   block('Court or citizenship decision','Not assessed. This is independent administrative preparation only.')
  ]);
  const familySec=section('Your direct family line','Applicant-provided information. Confirm every relationship against original evidence.',family);
  const inventorySec=section('Document inventory','Listed records and their recorded review status. Original scans are not embedded.',inventory.length?inventory:[block('No documents listed','Collect the originals relevant to your application.')]);
  const requirements=section('Personalised checklist','Suggested preparation tasks. Requirements depend on your route and consular office.',required);
+ const fieldSec=section('Review missing information','These are review fields, not official document requirements. Confirm or leave unrecorded if a field is absent in the original.',gaps.length?gaps:[block('No expected review field gaps detected','Check the originals and confirm all recorded details.')]);
  const evidence=section('Evidence consistency','Only manually recorded fields are compared. Matches do not establish legal identity.',issues.length?issues:[block('No flagged discrepancies in recorded comparisons','Missing or unrecorded evidence may still exist. Inspect the records.')]);
  const timingSec=section('Certificate timing & authentication','Planning thresholds are not definitive legal expiry dates. Confirm the current official requirements.',[...timing,...auth,...(!timing.length&&!auth.length?[block('Nothing recorded yet','Add issue dates and verify authentication requirements.')]:[])]);
  const appointment=section('Cost and appointment planning','Review official fees, residence evidence, translations and appointment availability before ordering records.',[
@@ -60,6 +63,6 @@ export function buildReport(c,documents,findings=[],kind='full',{includeMotivati
    row('Human document review','',statusLabel(c.review_status)),row('Administrative completion','',statusLabel(c.status)),
    block('Official application form','Export the separate unsigned official-form draft; verify the current version and all unfilled fields, complete and sign personally.'),
  ]);
- let sections=kind==='full'?[summary,familySec,inventorySec,requirements,evidence,timingSec,appointment,motivation,final]:kind==='family'?[familySec]:kind==='audit'?[inventorySec,evidence,timingSec]:kind==='checklist'?[requirements,appointment,final]:[motivation,familySec];
- return {kind,title:reportKinds[kind],reference:c.reference,country:c.country,today,applicant:family[0].value,progress:p.percent,documents:docs.length,issues:issues.length+timing.length,sections};
+ let sections=kind==='full'?[summary,familySec,inventorySec,requirements,fieldSec,evidence,timingSec,appointment,motivation,final]:kind==='family'?[familySec]:kind==='audit'?[inventorySec,fieldSec,evidence,timingSec]:kind==='checklist'?[requirements,appointment,final]:[motivation,familySec];
+ return {kind,title:reportKinds[kind],reference:c.reference,country:c.country,today,applicant:family[0].value,progress:p.percent,documents:docs.length,issues:issues.length+timing.length+gaps.length,sections};
 }

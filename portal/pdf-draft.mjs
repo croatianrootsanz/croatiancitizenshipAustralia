@@ -1,4 +1,4 @@
-import {canonicalDate} from '../intelligence.mjs';
+import {canonicalDate,namePartsConflict} from '../intelligence.mjs?v=ocr20270102';
 import {makeFilledPDF,TEMPLATE_HASH,pdfMap} from '../preparation-core.mjs';
 const asText=v=>typeof v==='string'?v.trim():'';
 const croDate=v=>{const d=canonicalDate(v);return d?d.split('-').reverse().join('.'):''};
@@ -11,6 +11,8 @@ export function draftFields(c,docs){
  if(births.length!==1)warnings.push(births.length?'Multiple applicant birth records; choose the correct evidence manually.':'No applicant birth certificate confirmed yet.');
  else {const f=births[0].extracted||{};
  Object.assign(values,{first:asText(f.given),last:asText(f.surname),birthSurname:asText(f.maiden),dob:croDate(f.date),birthPlace:asText(f.place),motherName:person(f,'mother'),motherBirth:placeDate(f,'mother'),fatherName:person(f,'father'),fatherBirth:placeDate(f,'father')});
+ if(namePartsConflict(f)){delete values.first;delete values.last;warnings.push('Confirmed full name and name components differ. Resolve the discrepancy before preparing a draft.');}
+ for(const role of ['mother','father'])if(namePartsConflict(f,role)){delete values[role+'Name'];warnings.push('Confirmed '+role+' name fields disagree. Inspect the original.');}
  if(f.date&&!values.dob)warnings.push('Applicant date could not be parsed; check the original.');
  }
  values.citizenships=(c.state?.citizenships||[]).filter(x=>typeof x==='string').join(', ');

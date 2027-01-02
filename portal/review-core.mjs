@@ -1,4 +1,4 @@
-import {canonicalDate} from '../intelligence.mjs';
+import {canonicalDate} from '../intelligence.mjs?v=ocr20270102';
 import {deadlineInfo} from './core.mjs';
 export const reviewFields=['name','given','surname','maiden','date','place','parentRole','parentName','parentDate','parentPlace','motherName','motherGiven','motherSurname','motherDate','motherPlace','fatherName','fatherGiven','fatherSurname','fatherDate','fatherPlace','spouse','marriageDate','deathDate','previousName','newName','issue','country','authority','apostille','translationDate','apostilleStatus','translationStatus','authFor'];
 export const authStates=[['','Not checked'],['present','Seen in record'],['not_present','Not found'],['not_applicable','Not applicable (confirm with office)']];

@@ -45,13 +45,13 @@ export function renderReport(model,assets){
  if(pic){const ph=CONTENT*dims.height/dims.width;cover.push('q '+[CONTENT,0,0,ph,M,height-132-ph].map(num).join(' ')+' cm /Hero Do Q');txt(cover,'Dubrovnik · kallerna / Wikimedia Commons · CC BY-SA 4.0 · resized',M,132+ph+12,8,P.gold)}else{rect(cover,M,132,CONTENT,218,P.teal);txt(cover,'YOUR FAMILY. YOUR HERITAGE.',M+24,246,19,P.white,true)}
  let y=texts(cover,wrap(model.title,bold,31,CONTENT),M,490,31,36,P.white,true);y=texts(cover,wrap('Prepared for: '+model.applicant,regular,15,CONTENT).slice(0,3),M,y+11,15,19,P.gold);txt(cover,model.country+'  ·  '+model.reference,M,Math.max(y+4,642),11,P.white);txt(cover,'Generated '+model.today,M,Math.max(y+24,662),10,P.gold);rect(cover,M,714,CONTENT,60,'#294854');texts(cover,wrap('CONFIDENTIAL · PREPARATION DRAFT. Not an official application or a decision on citizenship. No original certificates are included.',regular,10.5,CONTENT-24),M+12,733,10.5,14,P.white);
  const toc=newPage();
- for(const sec of model.sections){starts.push({title:sec.title,page:pages.length+1});let page=newPage(),y=pageHead(page,sec.title,sec.subtitle);
-  const renew=()=>{page=newPage();y=pageHead(page,sec.title,'',true)};
+ for(const sec of model.sections){starts.push({title:sec.title,page:pages.length+1});let page=newPage(),y=pageHead(page,sec.title,sec.subtitle),previousFamily=false;
+  const renew=()=>{page=newPage();y=pageHead(page,sec.title,'',true);previousFamily=false};
   for(const [idx,item] of sec.items.entries()){
    const isFamily=Number.isInteger(item.generation),label=wrap(item.label,bold,11.5,CONTENT-24),value=wrap(item.value,regular,10.8,CONTENT-24).filter(Boolean),detail=wrap(item.detail||'',regular,10,CONTENT-24).filter(Boolean),status=item.status?wrap(item.status,bold,9.6,CONTENT-24):[];
    const lines=[...label.map(s=>[s,11.5,P.navy,true]),...value.map(s=>[s,10.8,P.ink,false]),...status.map(s=>[s,9.6,/review|missing|outstanding|confirm|correction|not listed|check timing/i.test(s)?P.red:P.teal,true]),...detail.map(s=>[s,10,P.muted,false])];
    let cursor=0;
-   while(cursor<lines.length){const room=Math.floor((height-74-y-19)/14);if(room<2||(lines.length-cursor<=12&&room<lines.length-cursor)){renew();continue}const part=lines.slice(cursor,cursor+room),h=part.length*14+13;rect(page,M,y,CONTENT,h,isFamily?P.cream:idx%2===0?P.light:'#FFFFFF');if(isFamily)rect(page,M,y,4,h,P.teal);let yy=y+14;for(const [v,size,c,strong] of part){txt(page,v,M+12,yy,size,c,strong);yy+=14}y+=h+5;cursor+=part.length;if(cursor<lines.length)renew()}
+   while(cursor<lines.length){const room=Math.floor((height-74-y-19)/14);if(room<2||(lines.length-cursor<=12&&room<lines.length-cursor)){renew();continue}const part=lines.slice(cursor,cursor+room),h=part.length*14+13;rect(page,M,y,CONTENT,h,isFamily?P.cream:idx%2===0?P.light:'#FFFFFF');if(isFamily){rect(page,M,y,4,h,P.teal);if(previousFamily)line(page,M+2,y-5,M+2,y,P.teal);previousFamily=true;}else previousFamily=false;let yy=y+14;for(const [v,size,c,strong] of part){txt(page,v,M+12,yy,size,c,strong);yy+=14}y+=h+5;cursor+=part.length;if(cursor<lines.length)renew()}
   }
  }
  let ty=pageHead(toc,'Contents','Your preparation dossier is organised into focused sections.');
