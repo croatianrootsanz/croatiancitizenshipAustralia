@@ -60,9 +60,11 @@ function policePlan(p){
  for(let c of p.citizenships||[])add(c,'citizenship');add(p.birthCountry,'birth');add(p.permanentCountry,'permanent residence');for(let c of p.otherResidences||[])add(c,'additional residence to confirm');
  return [...map.values()];
 }
-function defaults(){return {reference:'',licenceRegion:'',licenceMatch:'',addressMatch:'',bookedOffice:'',proofConfirmed:'',appointmentDate:'',leadDays:42,birthCountry:'',citizenships:[],permanentCountry:'',otherResidences:[],emigrantRegion:'',emigrationEra:'',priorApplication:'',nameChanges:'',evidenceStatus:'',service:'free'}}
+const journeySections=['profile','consulate','personal-plan','police-plan','ancestry','checklist','letter','budget','timeline','requests','readiness','export'];
+function defaults(){return {resumeSection:'',reference:'',licenceRegion:'',licenceMatch:'',addressMatch:'',bookedOffice:'',proofConfirmed:'',appointmentDate:'',leadDays:42,birthCountry:'',citizenships:[],permanentCountry:'',otherResidences:[],emigrantRegion:'',emigrationEra:'',priorApplication:'',nameChanges:'',evidenceStatus:'',service:'free'}}
 function sanitizeSettings(p={}){
  const d=defaults(),countryKeys=Object.keys(countries),regKeys=[...Object.keys(regions),'none'];
+ d.resumeSection=only(p.resumeSection,journeySections);
  for(const [k,list] of Object.entries({licenceRegion:regKeys,licenceMatch:['yes','no','none','unknown'],addressMatch:['yes','no','unknown'],bookedOffice:Object.values(offices),proofConfirmed:['yes','no','unknown'],birthCountry:countryKeys,permanentCountry:countryKeys,emigrantRegion:['croatia','former','unknown','other'],emigrationEra:['before','after','unknown'],priorApplication:['yes','no','unknown'],nameChanges:['yes','no','unknown'],evidenceStatus:['some','complete','missing','unknown'],service:['free','audit','complete']}))d[k]=only(p[k],list,d[k]);
  for(const k of ['citizenships','otherResidences'])d[k]=Array.isArray(p[k])?[...new Set(p[k].filter(c=>countryKeys.includes(c)))]:[];
  d.reference=typeof p.reference==='string'&&/^AR-[A-Z0-9]{12}$/.test(p.reference)?p.reference:'';
@@ -76,6 +78,6 @@ function minimalState(s){
  docs[k]={status:v.status,date:dateOK(v.date)?v.date:'',apostilleDate:dateOK(v.apostilleDate)?v.apostilleDate:'',issuer:only(v.issuer,['WA','VIC','SA','TAS','NSW','QLD','ACT','NT','NZ','HR','OTHER'])}}
  return {country:only(s.country,['au','nz','other'],'au'),route:only(s.route,['descent','origin','spouse','ethnic','uncertain'],'uncertain'),depth:Math.max(0,Math.min(39,Math.floor(Number(s.depth)||0))),marriage:only(s.marriage,['yes','no','unknown'],'unknown'),children:only(s.children,['yes','no'],'no'),docs,extra:[],tree:(s.tree||[]).slice(0,40).map(x=>({label:'',place:'',year:'',emigration:'',birth:!!x.birth,marriage:!!x.marriage,emigrant:!!x.emigrant})),budgetAUD:Math.max(0,Math.min(1000000,Number(s.budgetAUD)||0)),budgetNZD:Math.max(0,Math.min(1000000,Number(s.budgetNZD)||0)),spentAUD:Math.max(0,Math.min(1000000,Number(s.spentAUD)||0)),spentNZD:Math.max(0,Math.min(1000000,Number(s.spentNZD)||0)),submittedDate:dateOK(s.submittedDate)?s.submittedDate:'',stages:(s.stages||[]).filter(x=>Number.isInteger(x)&&x>=0&&x<=8),region:only(s.region,Object.keys(regions)),plan};
 }
-const api={sources,regions,offices,countries,policeLinks,dateOK,monthShift,dayShift,dateReview,appointmentPlan,jurisdiction,policePlan,defaults,sanitizeSettings,minimalState,reference,today};
+const api={sources,regions,offices,countries,policeLinks,journeySections,dateOK,monthShift,dayShift,dateReview,appointmentPlan,jurisdiction,policePlan,defaults,sanitizeSettings,minimalState,reference,today};
 if(typeof module!=='undefined')module.exports=api;else root.AdriaticReadiness=api;
 })(typeof window!=='undefined'?window:globalThis);
