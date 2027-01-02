@@ -36,7 +36,7 @@ export function reviewTasks(c,docs,findings,timing=[]){
  const issues=[];
  for(const p of familyProposal(c.state,docs))if(['missing','ambiguous','incomplete','review'].includes(p.status))issues.push({kind:'family',label:'Generation '+p.generation,detail:p.status==='review'?p.diffs.join(' '):p.status});
  for(const d of docs){
-  if(d.review_status!=='reviewed')issues.push({kind:'document',label:d.label,detail:d.review_status==='needs_correction'?'Correction requested':'Awaiting review',docId:d.id,priority:d.review_status==='needs_correction'?0:3});
+  if(d.review_status==='needs_correction'||(c.package==='complete'&&c.review_status==='requested'&&d.review_status!=='reviewed'))issues.push({kind:'document',label:d.label,detail:d.review_status==='needs_correction'?'Correction requested':'Awaiting human review',docId:d.id,priority:d.review_status==='needs_correction'?0:3});
   const gaps=confirmedFieldGaps(d);if(gaps.length)issues.push({kind:'field',label:d.label,detail:'Unconfirmed or missing review fields: '+gaps.join(', '),docId:d.id,priority:2});
  }
  for(const f of findings)if(f.state!=='match')issues.push({kind:'comparison',label:f.title,detail:f.message});

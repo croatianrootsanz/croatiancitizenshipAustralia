@@ -15,6 +15,7 @@ export function connectedAdapter(config){
  return {mode:'connected-staging',role:'client',auth:s.auth,
  async checkout(id,desired){if(!config.paymentsEnabled)throw Error('Test checkout is disabled.');const{data:{session}}=await s.auth.getSession();if(!session)throw Error('Sign in required.');const response=await fetch(config.supabaseUrl+'/functions/v1/portal-checkout',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:config.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({case_id:id,desired})});const data=await response.json();if(!response.ok||typeof data.url!=='string'||!data.url.startsWith('https://checkout.stripe.com/'))throw Error(data.error||'Test checkout unavailable');return data.url},
  async paymentHistory(){return rpc('portal_checkout_history')},
+ async queueStats(){return rpc('portal_staff_counts')},
  async roleInfo(){return {staff:await rpc('portal_is_staff'),enrolled:await rpc('portal_staff_enrolled')}},
  async listCases(){return unwrap(s.from('portal_cases').select('*').order('updated_at',{ascending:false}))},
  async listDocs(id){return unwrap(s.from('portal_documents').select('*').eq('case_id',id).order('created_at'))},

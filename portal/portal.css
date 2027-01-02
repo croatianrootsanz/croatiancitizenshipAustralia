@@ -53,3 +53,20 @@
 .eligibility-frame{width:100%;height:800px;border:0;display:block;min-width:0;border-radius:16px;background:transparent;transition:height .2s ease}
 @media(max-width:500px){.pride-hero{min-height:230px}.pride-hero::after{opacity:.22}.pride-actions{grid-template-columns:1fr}.pride-action{min-height:73px}.appointment-pride{padding:19px}.milestone{font-size:.88rem}.pride-disclosure{padding:10px}.eligibility-frame{min-width:0}}
 @media(prefers-reduced-motion:reduce){.pride-hero::after{animation:none}.pride-action,.eligibility-frame{transition:none}.pride-action:hover{transform:none}}
+
+/* Guided application: clear contextual instructions, calendar and task actions. */
+.guided-context{display:grid;gap:.65rem;padding:1.05rem 1.15rem;border:1px solid #c5d9d4;border-left:4px solid #13796a;border-radius:12px;background:#f2f8f6;color:#123434}
+.guided-context h3,.guided-context p{margin:0}.guided-context .btn{justify-self:start}.guided-context .fine{color:#34534e}
+.guided-shortcuts{display:flex;flex-wrap:wrap;gap:.65rem}.guided-shortcuts .btn{flex:1 1 170px;white-space:normal}
+.stage-link span:last-child{display:grid;gap:.2rem;min-width:0;text-align:left}.stage-link small{font-size:.8rem;font-weight:400}
+@media(max-width:600px){.guided-shortcuts .btn{flex:1 1 100%;text-align:center}.guided-context{padding:.8rem}.rowline{flex-wrap:wrap}.rowline .btn{max-width:100%;white-space:normal}}
+.guided-pedigree{display:flex;flex-direction:column;align-items:center;gap:1.2rem;padding:.8rem;background:#f5f3ee;border-radius:12px}
+.guided-person{position:relative;text-align:center;display:grid;gap:.2rem;padding:.7rem 1rem;background:#fff;border:1px solid #c3d6ce;border-radius:9px;width:min(100%,320px);color:#183e35}
+.guided-person:not(:first-child):before{content:"";position:absolute;top:-1.25rem;height:1.25rem;width:2px;left:50%;background:#6b9a91}.guided-person .fine{color:#41625a}
+@media(max-width:500px){
+ .stage-notice>.shell{font-size:.78rem;gap:4px;padding:8px 0}
+ .stage-notice .role-switch{display:flex;width:100%}.stage-notice .role-switch button{flex:1;min-height:36px;font-size:.73rem;padding:6px}
+ .sidebar{padding:9px;margin-bottom:10px}.sidebar .side-top{padding:5px 3px 8px}.sidebar .side-top .eyebrow{font-size:.65rem}.sidebar nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .sidebar nav .nav-button{display:flex;flex-direction:column;gap:3px;padding:7px 2px;align-items:center;text-align:center;font-size:.69rem;min-height:46px;line-height:1.15}
+ .sidebar .side-help{display:none}.layout{padding-top:10px}
+}

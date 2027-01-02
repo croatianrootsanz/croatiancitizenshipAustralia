@@ -12,6 +12,7 @@ export const STAGES=[
  ['personal','Personal information',null],
  ['citizenship','Citizenship & residency',null],
  ['ancestry','Croatian ancestry','citizenship-through-grandparents.html'],
+ ['appointment','Costs & appointment','appointments.html'],
  ['family','Family tree','journey.html#ancestry'],
  ['checklist','Required certificates','document-checklist.html'],
  ['uploads','Document uploads',null],
@@ -21,8 +22,7 @@ export const STAGES=[
  ['authentication','Apostilles & translations','authentication.html'],
  ['motivation','Biography & motivation','journey.html#letter'],
  ['application','Application form','application-forms.html'],
- ['appointment','Costs & appointment','appointments.html'],
- ['review','Final human review',null],
+ ['review','Automated readiness check',null],
  ['complete','Preparation complete',null]
 ];
 export const reviewStates=['awaiting_review','needs_correction','reviewed'];
@@ -53,7 +53,7 @@ export function requiredDocs(state={}){
  return out;
 }
 export function progress(caseRow,docs=[]){const set=new Set(caseRow.state?.completed||[]);set.delete('review');set.delete('complete');if(caseRow.review_status==='reviewed')set.add('review');if(caseRow.status==='preparation_complete')set.add('complete');const total=STAGES.filter(([id])=>set.has(id)).length;return {total,percent:Math.round(total/STAGES.length*100),next:STAGES.find(([id])=>!set.has(id))||null,review:docs.filter(d=>d.review_status==='awaiting_review').length}}
-export function statusLabel(s){return ({awaiting_review:'Awaiting review',needs_correction:'Needs correction',reviewed:'Reviewed',draft:'In preparation',preparation_complete:'Preparation complete',requested:'Review requested',not_requested:'Not requested',diy:'Free DIY',audit:'Document audit',complete:'Complete preparation',test:'Test payment'})[s]||'Not set'}
+export function statusLabel(s){return ({awaiting_review:'Awaiting review',needs_correction:'Needs correction',reviewed:'Reviewed',draft:'In preparation',preparation_complete:'Preparation complete',requested:'Review requested',not_requested:'Not requested',diy:'Free DIY',audit:'Guided Application',complete:'Complete Application',test:'Test payment'})[s]||'Not set'}
 export function packText(c,docs,findings=[]){
  const req=requiredDocs(c.state);return ['CROATIAN CITIZENSHIP ANZ','APPLICATION PREPARATION WORKSHEET — '+c.reference,'Educational preparation only. Not a citizenship approval or official document.', 'Country: '+c.country,'Potential relationship: '+(c.state?.generation||'Not established'),'Appointment: '+(c.state?.appointment||'Not booked'),'','DOCUMENT INVENTORY',...docs.map(d=>[d.label,statusLabel(d.review_status),d.issue_date||'Date not entered'].join(' | ')),'','REQUIREMENTS TO VERIFY',...req.map(d=>'- '+d.label),'','REVIEW FINDINGS',...findings.map(f=>'- '+f),'','NEXT ACTIONS','Confirm requirements with the competent Croatian office. Review all drafts, obtain applicable originals and personally sign and lodge your application.'].join('\n')
 }
